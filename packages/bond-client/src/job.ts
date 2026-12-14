@@ -1,5 +1,5 @@
 /**
- * Agent402 Bond Job Protocol v1 — the parts both sides share (no dependencies).
+ * BondProbe Bond Job Protocol v1 — the parts both sides share (no dependencies).
  * Spec: docs/bond/JOB-PROTOCOL.md
  *
  *   GET  {base}/quote                      -> JobQuote

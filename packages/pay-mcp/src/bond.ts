@@ -1,8 +1,8 @@
-// Agent402 Bond, read-only: decode a deal account and explain its deadlines, possible actions and settlement.
-// Never signs. Deadlines and settlement come from the program's rules (ported in @agent402-dev/bond-client/rules);
+// BondProbe Bond, read-only: decode a deal account and explain its deadlines, possible actions and settlement.
+// Never signs. Deadlines and settlement come from the program's rules (ported in @bondprobe/bond-client/rules);
 // the program on chain is the source of truth.
 import { getBase58Decoder } from '@solana/kit';
-import { buyerDeadline, lateDeduction, possibleActions, type RuleDeal, settleBy, settleableFrom, settlePreview, t2 } from '@agent402-dev/bond-client/rules';
+import { buyerDeadline, lateDeduction, possibleActions, type RuleDeal, settleBy, settleableFrom, settlePreview, t2 } from '@bondprobe/bond-client/rules';
 import type { AccountsFetcher } from './locks.js';
 import { formatUnits } from './units.js';
 
@@ -82,9 +82,9 @@ export interface BondStatusDeps { accounts: AccountsFetcher; clock: () => Promis
 export async function bondDealStatus(d: BondStatusDeps, deal: string) {
   const [acc] = await d.accounts([deal]);
   if (!acc) return { result: 'not_found' as const, message: 'No account at this address. A settled deal is closed once both sides have claimed.' };
-  if (acc.owner !== BOND_PROGRAM) return { result: 'not_a_deal' as const, message: `This account is not owned by the Agent402 Bond program (${BOND_PROGRAM}).` };
+  if (acc.owner !== BOND_PROGRAM) return { result: 'not_a_deal' as const, message: `This account is not owned by the BondProbe Bond program (${BOND_PROGRAM}).` };
   const a = decodeDealAccount(acc.data);
-  if (!a) return { result: 'not_a_deal' as const, message: 'This account is not an Agent402 Bond deal.' };
+  if (!a) return { result: 'not_a_deal' as const, message: 'This account is not a BondProbe Bond deal.' };
   const now = await d.clock();
   const m = BOND_MINTS[a.mint] ?? { symbol: 'tokens', decimals: 0 };
   const amt = (v: bigint) => ({ atomic: v.toString(), display: formatUnits(v, m.symbol, m.decimals) });

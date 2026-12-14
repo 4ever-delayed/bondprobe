@@ -16,7 +16,7 @@ export const NETWORKS = {
  */
 export const PREQ_MAINNET_MINT = 'aTbGw3gU5JyJkAdXLj8rYZ3mCXkPbyHjtTAyCX3jQLX';
 
-export const A402_DEPRECATION_WARNING = 'A402 (v1) is deprecated and no longer supported; use PREQ.';
+export const A402_DEPRECATION_WARNING = 'A402 (v1) is deprecated and no longer supported; pay in USDC.';
 
 const DEFAULT_MINTS: Record<string, { USDC: string; PREQ: string; A402: string }> = {
   [NETWORKS.mainnet]: { USDC: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', PREQ: PREQ_MAINNET_MINT, A402: 'GC8VRpVFheTb8Ep53MihEDfLmTfFR5TEP4B2eGG6ny5X' },
@@ -133,7 +133,7 @@ export function policyFromEnv(env: PolicyEnv): PayPolicy {
   const mints = { USDC: env.X402_USDC_MINT ?? m.USDC, PREQ: env.X402_PREQ_MINT ?? m.PREQ, A402: env.X402_A402_MINT ?? m.A402 };
   const allowedAssets = (list(env.X402_ALLOWED_ASSETS).length ? list(env.X402_ALLOWED_ASSETS) : ['USDC']).filter(isAsset);
   if (allowedAssets.includes('PREQ') && !mints.PREQ) {
-    throw new Error('PREQ mint is not set: PREQ payments cannot be enabled yet. Fill PREQ_MAINNET_MINT in @agent402-dev/pay-mcp src/policy.ts after the PREQ launch, or set X402_PREQ_MINT.');
+    throw new Error('PREQ mint is not set: PREQ payments cannot be enabled yet. Fill PREQ_MAINNET_MINT in @bondprobe/pay-mcp src/policy.ts after the PREQ launch, or set X402_PREQ_MINT.');
   }
   const warnings: string[] = [];
   if (allowedAssets.includes('A402') || env.X402_PAY_WITH === 'A402') warnings.push(A402_DEPRECATION_WARNING);
@@ -316,7 +316,7 @@ export function evaluate(p: PayPolicy, r: PaymentRequirements, usage: DayUsage, 
     if (r.scheme !== 'exact') reasons.push(`unsupported_scheme: ${r.scheme}`);
     if (r.network !== p.network) reasons.push(`wrong_network: ${r.network}`);
     if (!asset) reasons.push(`asset_not_allowed: unknown mint ${r.asset}`);
-    else if (!p.allowedAssets.includes(asset)) reasons.push(`asset_not_allowed: ${asset} (X402_ALLOWED_ASSETS)${asset === 'A402' ? ' — A402 (v1) is deprecated; use PREQ' : ''}`);
+    else if (!p.allowedAssets.includes(asset)) reasons.push(`asset_not_allowed: ${asset} (X402_ALLOWED_ASSETS)${asset === 'A402' ? ' — A402 (v1) is deprecated; pay in USDC' : ''}`);
     if (!p.trustedPayTo.length) reasons.push('pay_to_not_trusted: trusted recipient list is empty (X402_TRUSTED_PAY_TO)');
     else if (!p.trustedPayTo.includes(r.payTo)) reasons.push(`pay_to_not_trusted: ${r.payTo}`);
     // Solana exact with extra.splits (@x402/svm 2.33+): payTo gets only the remainder and the splits are payment terms.

@@ -1,10 +1,10 @@
-// Seller 402 check (queue 161): `agent402-pay-server check <url>` reads a 402 like a buyer, without a wallet.
+// Seller 402 check (queue 161): `bondprobe-pay-server check <url>` reads a 402 like a buyer, without a wallet.
 // Shapes taken from the read-only compatibility run (queue 160): relative or http resource.url, v1 body only, MPP, zero amount.
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { describe, expect, it } from 'vitest';
 import { encodePaymentRequiredHeader } from '@x402/core/http';
-import { bazaarInputRequest, missingRequiredInput, check402Url, check402UrlWithPrices, CHECK_HELP, checkDiscoveryUrl, errorJson, findingsJson, formatFindings, inspect402, inspectDiscovery, openapiMatchPath, paidUsdc402, parseCheckArgs, requestFailedMessage, wantsCheckHelp, type Answer } from '@agent402-dev/pay-server/check402';
+import { bazaarInputRequest, missingRequiredInput, check402Url, check402UrlWithPrices, CHECK_HELP, checkDiscoveryUrl, errorJson, findingsJson, formatFindings, inspect402, inspectDiscovery, openapiMatchPath, paidUsdc402, parseCheckArgs, requestFailedMessage, wantsCheckHelp, type Answer } from '@bondprobe/pay-server/check402';
 
 const SOL = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';

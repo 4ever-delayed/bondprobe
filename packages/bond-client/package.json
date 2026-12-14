@@ -1,5 +1,5 @@
 {
-  "name": "@agent402-dev/bond-client",
+  "name": "@bondprobe/bond-client",
   "version": "0.4.2",
   "private": true,
   "exports": {
@@ -11,8 +11,8 @@
     "./job-8183": "./src/job-8183.ts",
     "./job-8183-core": "./src/job-8183-core.ts"
   },
-  "description": "Instruction builders for the Agent402 Bond Solana program (beta).",
-  "author": "Agent402",
+  "description": "Instruction builders for the BondProbe Bond Solana program (beta).",
+  "author": "BondProbe",
   "license": "Apache-2.0",
   "type": "module",
   "main": "src/index.ts",

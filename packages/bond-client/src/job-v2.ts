@@ -1,5 +1,5 @@
 /**
- * Agent402 Bond Job Protocol v2 — shared by buyer and seller tools (spec: Bond v2 spec section 9).
+ * BondProbe Bond Job Protocol v2 — shared by buyer and seller tools (spec: Bond v2 spec section 9).
  *
  *   GET  {base}/quote                       -> JobQuoteV2
  *   POST {base}/open    { buyer, input }    -> JobOpenV2   (open transaction signed by the seller)

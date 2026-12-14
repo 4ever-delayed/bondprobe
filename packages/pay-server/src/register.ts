@@ -1,10 +1,10 @@
-// `agent402-pay-server register`: makes the signed seller registration (/.well-known/agent402.json) from key files on this computer.
+// `bondprobe-pay-server register`: makes the signed seller registration (/.well-known/agent402.json) from key files on this computer.
 // Keys are read locally and never sent anywhere. Sign with the key that receives each lock (not the receiving wallet's key, unless it is the same).
 import { readFileSync } from 'node:fs';
 import { receiptSignerFromBytes } from './receipt.js';
 import { signRegistration, type RegistrationDocument, type RegistrationPayload } from './registration.js';
 
-export const REGISTER_HELP = `agent402-pay-server register  — make a signed seller registration (asset-neutral)
+export const REGISTER_HELP = `bondprobe-pay-server register  — make a signed seller registration (asset-neutral)
 
   --host <host>                    host buyers call, e.g. api.example.com (required)
   --pay-to <address>[,<address>]   receiving addresses (required)

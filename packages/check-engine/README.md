@@ -1,24 +1,25 @@
-# @agent402-dev/check-engine
+# @bondprobe/check-engine
 
 Reads public Solana on-chain data for a token mint and returns **facts with evidence addresses**.
 It does not judge or rate tokens and gives no investment advice. Every result carries this note:
 
 > Factual information from public on-chain data. Not investment advice.
 
-Part of the [Agent402 toolkit](https://github.com/agent402-dev/agent402-toolkit) (Solana). Free and open source.
-Not related to `agent402.tools`, `@agents402` or other similarly named sites, accounts or projects, including projects named "a402" on other chains.
+Part of the [BondProbe toolkit](https://github.com/bondprobe/bondprobe) (Solana). Free and open source.
+Agent402 is now BondProbe: same maintainers, same Solana program addresses ([migration guide](https://github.com/bondprobe/bondprobe/blob/main/MIGRATING.md)).
+BondProbe is an independent open-source project, not affiliated with `agent402.tools`, Havok Holdings LLC, `@agents402` or other similarly named projects.
 
 ## Install
 ```bash
-npm install @agent402-dev/check-engine
+npm install @bondprobe/check-engine
 ```
 Node 20+. ESM only.
 
 ## Use
 ```ts
-import { checkFull } from '@agent402-dev/check-engine/full';
-import { fetchChainReader } from '@agent402-dev/check-engine/rpc-lite';
-// individual checks: checkSummary, checkHolders, checkLiquidity, checkLocks, checkEarlyBuys from '@agent402-dev/check-engine'
+import { checkFull } from '@bondprobe/check-engine/full';
+import { fetchChainReader } from '@bondprobe/check-engine/rpc-lite';
+// individual checks: checkSummary, checkHolders, checkLiquidity, checkLocks, checkEarlyBuys from '@bondprobe/check-engine'
 
 const reader = fetchChainReader(process.env.RPC_URL!); // your Solana mainnet RPC
 const report = await checkFull('<mint>', reader);       // items 1-8
@@ -50,12 +51,12 @@ A public RPC works for items 1–4. Items 5–8 use `getTokenLargestAccounts` an
 - Liquidity on unsupported DEXs and locks in other programs are not included (reported as unverifiable).
 
 ## Free: the full report runs on your machine
-A402 Check is free. The hosted A402 Check API (`https://a402-check.agent402-ebc.workers.dev`) serves only the summary (items 1–4, `GET /v1/check/{mint}/summary`, 20 calls per IP per day). The full report (items 1–8) is not served by the API (`GET /v1/check/{mint}` answers `410` with these instructions); run it with your own Solana RPC, either with this library (`checkFull`) or with the [`@agent402-dev/check-mcp`](https://github.com/agent402-dev/agent402-toolkit/tree/main/packages/check-mcp) tool `token_check`.
+BondProbe Check is free. The hosted BondProbe Check API (`https://a402-check.agent402-ebc.workers.dev`) serves only the summary (items 1–4, `GET /v1/check/{mint}/summary`, 20 calls per IP per day). The full report (items 1–8) is not served by the API (`GET /v1/check/{mint}` answers `410` with these instructions); run it with your own Solana RPC, either with this library (`checkFull`) or with the [`@bondprobe/check-mcp`](https://github.com/bondprobe/bondprobe/tree/main/packages/check-mcp) tool `token_check`.
 
-> A402 Check is free. The full report (sections 1 to 8) runs on this computer with your own RPC.
+> BondProbe Check is free. The full report (sections 1 to 8) runs on this computer with your own RPC.
 
 ## From source
-In the [repository](https://github.com/agent402-dev/agent402-toolkit), from the root:
+In the [repository](https://github.com/bondprobe/bondprobe), from the root:
 ```bash
 npm install
 cp .env.example .env   # set RPC_URL (Solana mainnet)
@@ -70,7 +71,7 @@ npm test                       # offline, uses recorded public mainnet data
 - It **does not operate a facilitator**, **does not hold funds**, **does not exchange** currencies, and **does not accept or send payments on anyone's behalf**. It only reads public chain data.
 
 ## License
-Apache-2.0. See [LICENSE](https://github.com/agent402-dev/agent402-toolkit/blob/main/LICENSE) and [NOTICE](https://github.com/agent402-dev/agent402-toolkit/blob/main/NOTICE).
+Apache-2.0. See [LICENSE](https://github.com/bondprobe/bondprobe/blob/main/LICENSE) and [NOTICE](https://github.com/bondprobe/bondprobe/blob/main/NOTICE).
 
 ---
 Factual information from public on-chain data. Not investment advice.

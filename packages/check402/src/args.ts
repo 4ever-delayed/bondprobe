@@ -1,9 +1,9 @@
 // check402 command-line wording. The check itself is pay-server's check402.ts (same rules, same output).
 import { CHECK_HELP } from '../../pay-server/src/check402.js';
 
-export const HELP = CHECK_HELP.replace(/agent402-pay-server check/g, 'check402');
+export const HELP = CHECK_HELP.replace(/bondprobe-pay-server check/g, 'check402');
 
-/** `check402 <url> ...` and `check402 check <url> ...` both work (the second matches `agent402-pay-server check`). */
+/** `check402 <url> ...` and `check402 check <url> ...` both work (the second matches `bondprobe-pay-server check`). */
 export function argsOf(argv: string[]): string[] {
   return argv[0] === 'check' ? argv.slice(1) : argv;
 }

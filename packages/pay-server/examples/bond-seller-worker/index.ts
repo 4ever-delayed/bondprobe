@@ -1,4 +1,4 @@
-// Agent402 Bond seller on Cloudflare Workers — a template for selling one kind of job over the Bond Job Protocol
+// BondProbe Bond seller on Cloudflare Workers — a template for selling one kind of job over the Bond Job Protocol
 // (Bond Job Protocol v1 by default; set PROTOCOL=2 for Bond v2).
 // Replace checkInput() and doWork() with your work, set the terms in wrangler.toml [vars], deploy. See README.md in this folder.
 //
@@ -14,16 +14,16 @@
 // (network fees, deal rent, your bonds). The SDK itself never takes a key: this file builds the signer.
 import { DurableObject } from 'cloudflare:workers';
 import { Keypair, PublicKey } from '@solana/web3.js';
-import { type BondJob, type BondJobStore, bondJobService, createBondSeller } from '@agent402-dev/pay-server/bond';
-import { bondJobServiceV2, createBondSellerV2 } from '@agent402-dev/pay-server/bond-v2';
-import { BOND_V2_DEPLOYED } from '@agent402-dev/bond-client/v2';
+import { type BondJob, type BondJobStore, bondJobService, createBondSeller } from '@bondprobe/pay-server/bond';
+import { bondJobServiceV2, createBondSellerV2 } from '@bondprobe/pay-server/bond-v2';
+import { BOND_V2_DEPLOYED } from '@bondprobe/bond-client/v2';
 import nacl from 'tweetnacl';
-import { ledgerClaim, receiptSignerFromBytes, rpcChain, type DailyRate, type LedgerEntry, type PriceSample, type ReceiptSigner } from '@agent402-dev/pay-server';
-import { paidRouteHandler, storageLedger } from '@agent402-dev/pay-server/route';
+import { ledgerClaim, receiptSignerFromBytes, rpcChain, type DailyRate, type LedgerEntry, type PriceSample, type ReceiptSigner } from '@bondprobe/pay-server';
+import { paidRouteHandler, storageLedger } from '@bondprobe/pay-server/route';
 import { baseOption, type BaseEnv } from './base.js';
 import { OPENAPI_PATH, openApiX402, WELL_KNOWN_X402_PATH, wellKnownX402 } from './well-known.js';
 import { expiredRateKeys, preqGate, preqOn, preqRateBook, rateSampleDue, type PreqEnv } from './preq.js';
-import type { DiscoveryConfig } from '@agent402-dev/pay-server/discovery';
+import type { DiscoveryConfig } from '@bondprobe/pay-server/discovery';
 
 interface Env extends BaseEnv, PreqEnv {
   /** Secret: the seller key, as the Solana CLI JSON array ([12,34,...]). `wrangler secret put SELLER_KEY` */
@@ -243,11 +243,11 @@ function llmsTxt(env: Env, origin: string, seller: string, v2: boolean, x402: bo
   return [
     `# ${env.DESCRIPTION}`,
     '',
-    `> Seller wallet ${seller}. Sold as an Agent402 Bond${v2 ? ' v2' : ''} job: the seller locks a bond, the buyer locks a deposit.`,
+    `> Seller wallet ${seller}. Sold as a BondProbe Bond${v2 ? ' v2' : ''} job: the seller locks a bond, the buyer locks a deposit.`,
     '',
     `- Live terms (price, seller bond, deposit, deadlines): GET ${origin}/quote`,
-    `- Protocol: https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/bond/${v2 ? 'JOB-PROTOCOL-v2.md' : 'JOB-PROTOCOL.md'}`,
-    `- With the MCP server @agent402-dev/pay-mcp: ${tools}. A buyer's wallet refuses this seller until a human adds ${new URL(origin).host} to X402_ALLOWED_DOMAINS and the seller wallet to X402_BOND_SELLERS.`,
+    `- Protocol: https://github.com/bondprobe/bondprobe/blob/main/docs/bond/${v2 ? 'JOB-PROTOCOL-v2.md' : 'JOB-PROTOCOL.md'}`,
+    `- With the MCP server @bondprobe/pay-mcp: ${tools}. A buyer's wallet refuses this seller until a human adds ${new URL(origin).host} to X402_ALLOWED_DOMAINS and the seller wallet to X402_BOND_SELLERS.`,
     ...(x402 ? [`- Also per request over x402: POST ${origin}/x402/job, ${env.X402_PRICE_USD} ${preqOn(env) ? `USD in USDC on ${env.X402_BASE_PAY_TO ? 'Solana or Base' : 'Solana'}, or PREQ on Solana (amount from the daily rate)` : `USDC on ${env.X402_BASE_PAY_TO ? 'Solana or Base' : 'Solana'}`} (x402_quote never pays, then x402_fetch).`] : []),
     '',
   ].join('\n');
@@ -278,7 +278,7 @@ export default {
     if (req.method === 'GET' && new URL(req.url).pathname === '/') {
       return Response.json({
         protocol: v2 ? 'agent402-bond-job/2' : 'agent402-bond-job/1', seller: seller.seller, quote: '/quote',
-        spec: `https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/bond/${v2 ? 'JOB-PROTOCOL-v2.md' : 'JOB-PROTOCOL.md'}`,
+        spec: `https://github.com/bondprobe/bondprobe/blob/main/docs/bond/${v2 ? 'JOB-PROTOCOL-v2.md' : 'JOB-PROTOCOL.md'}`,
         ...(route ? { x402: { path: '/x402/job', method: 'POST', priceUsd: Number(env.X402_PRICE_USD), asset: `${env.X402_BASE_PAY_TO ? 'USDC (Solana or Base)' : 'USDC (Solana)'}${preqOn(env) ? ' or PREQ (Solana)' : ''}`,
           ...(route.receiptSigner ? { receiptSigner: route.receiptSigner.publicKey, receipts: 'Paid responses carry an X-Agent402-Receipt signed by receiptSigner (not the seller wallet key).' } : {}) } } : {}),
       });

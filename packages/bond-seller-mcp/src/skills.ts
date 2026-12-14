@@ -8,7 +8,7 @@ export const SKILLS_EXTENSION = 'io.modelcontextprotocol/skills';
 
 const SELL_BONDED_JOB = `---
 name: sell-bonded-job
-description: Sell one kind of job as an Agent402 Bond seller with @agent402-dev/bond-seller-mcp (seller bond, buyer deposit, result hash on chain). Use when the user asks to check the seller, take a job request, do waiting jobs, hand in or decline work.
+description: Sell one kind of job as a BondProbe Bond seller with @bondprobe/bond-seller-mcp (seller bond, buyer deposit, result hash on chain). Use when the user asks to check the seller, take a job request, do waiting jobs, hand in or decline work.
 ---
 
 # Sell a bonded job with bond-seller-mcp
@@ -41,7 +41,7 @@ The buyer checks the work and accepts (pays the balance) or does nothing, in whi
 - Do not open deals with yourself or with wallets you control, and do not split one request into several deals.
 - Amounts are in the deal asset shown by \`sell_status\`. Do not speculate about token prices.
 
-Template for a hosted seller: https://github.com/agent402-dev/agent402-toolkit/tree/main/examples/bond-seller-worker
+Template for a hosted seller: https://github.com/bondprobe/bondprobe/tree/main/examples/bond-seller-worker
 `;
 
 export interface ServedSkill { name: string; uri: string; text: string; frontmatter: Record<string, string>; digest: string; size: number }

@@ -5,7 +5,7 @@ import { getPriceFromSqrtPrice } from '@meteora-ag/cp-amm-sdk';
 import {
   A402_POOL_TARGET, dammV2Price, dammV2VaultAddress, DEFAULT_GUARDS, decodePythPriceUpdate, fixRate, median, PREQ_POOL_TARGET, pythPriceAccount, PYTH_RECEIVER,
   PYTH_SOL_USD_FEED, samplePrice, tokenAmount, tokenAmountFor, tokenSolFromPool, WSOL_MINT, type PriceSample,
-} from '@agent402-dev/pay-server/pricing';
+} from '@bondprobe/pay-server/pricing';
 
 describe('price calculation', () => {
   it('DAMM v2 sqrt_price → price: matches Meteora SDK getPriceFromSqrtPrice', () => {
@@ -184,7 +184,7 @@ describe('PREQ price calculation (fake accounts, no network)', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
       await samplePrice(async () => ({ slot: 0, accounts: [null, null, null] }), () => NOW, DEFAULT_GUARDS, A402_POOL_TARGET).catch(() => undefined);
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('A402 (v1) is deprecated and no longer supported; use PREQ.'));
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('A402 (v1) is deprecated and no longer supported; pay in USDC.'));
     } finally { warn.mockRestore(); }
   });
   it('tokenSolFromPool: 0 and infinity throw', () => {

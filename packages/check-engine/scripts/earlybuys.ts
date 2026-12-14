@@ -1,6 +1,6 @@
 // Usage: npm run earlybuys -- <mint address> [minutes=5] [--pool <pool address>]
 import 'dotenv/config';
-import { checkEarlyBuys, makeConnection, rpcChainReader, rpcHistoryReader } from '@agent402-dev/check-engine/index';
+import { checkEarlyBuys, makeConnection, rpcChainReader, rpcHistoryReader } from '@bondprobe/check-engine/index';
 
 const [mint, minutes] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const poolIdx = process.argv.indexOf('--pool');

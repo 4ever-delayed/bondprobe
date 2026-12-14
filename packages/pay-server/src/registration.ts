@@ -1,6 +1,6 @@
-// Seller registration (Agent402 standard, asset-neutral): the JSON document a seller serves at https://<host>/.well-known/agent402.json
+// Seller registration (BondProbe standard, asset-neutral): the JSON document a seller serves at https://<host>/.well-known/agent402.json
 // It lists the receiving addresses and lock accounts, and each lock's recipient key signs it (so nobody can claim someone else's lock).
-// @agent402-dev/pay-mcp reads it when a buyer requires a seller lock. Signing happens offline with the lock recipient's key; the gate never needs it.
+// @bondprobe/pay-mcp reads it when a buyer requires a seller lock. Signing happens offline with the lock recipient's key; the gate never needs it.
 import { b64url, type ReceiptSigner } from './receipt.js';
 
 export const REGISTRATION_PATH = '/.well-known/agent402.json';

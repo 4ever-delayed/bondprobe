@@ -1,10 +1,10 @@
-// @agent402-dev/pay-server: rate store adapters (memory, file) + RateBook + rpcChain
+// @bondprobe/pay-server: rate store adapters (memory, file) + RateBook + rpcChain
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createRateBook, intradayCheck, memoryRateStore, rpcChain, tokenAmountFor, type PriceSample, type RateStore } from '@agent402-dev/pay-server';
-import { fileRateStore } from '@agent402-dev/pay-server/rates-file';
+import { createRateBook, intradayCheck, memoryRateStore, rpcChain, tokenAmountFor, type PriceSample, type RateStore } from '@bondprobe/pay-server';
+import { fileRateStore } from '@bondprobe/pay-server/rates-file';
 
 const sample = (at: string, tokenUsd: number, depth = 200): PriceSample => ({
   at, symbol: 'PREQ', tokenSol: tokenUsd / 150, solUsd: 150, solUsdConf: 0.05, tokenUsd, poolSolSideUsd: depth, slot: 1, pythPublishTime: Date.parse(at) / 1000,

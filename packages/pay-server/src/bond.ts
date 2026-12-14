@@ -1,11 +1,11 @@
-// Agent402 Bond, seller side (optional entry: @agent402-dev/pay-server/bond).
+// BondProbe Bond, seller side (optional entry: @bondprobe/pay-server/bond).
 // Quote a job, prepare the `open` transaction (seller pays fees and rent, signs first), check the deal on chain before working,
 // mark delivery before the deadline, read the status, and settle.
 // This module never takes or stores a private key: you pass a signer (a wallet, a KMS, or your own wrapper).
 import { PublicKey, Transaction, type TransactionInstruction } from '@solana/web3.js';
-import * as bond from '@agent402-dev/bond-client';
-import { t2, timeline } from '@agent402-dev/bond-client/rules';
-import { JOB_MAX_INPUT, JOB_PROTOCOL, type JobDelivery, type JobOpen, type JobQuote, verifyDeliverSignature } from '@agent402-dev/bond-client/job';
+import * as bond from '@bondprobe/bond-client';
+import { t2, timeline } from '@bondprobe/bond-client/rules';
+import { JOB_MAX_INPUT, JOB_PROTOCOL, type JobDelivery, type JobOpen, type JobQuote, verifyDeliverSignature } from '@bondprobe/bond-client/job';
 import { readBodyCapped } from './body.js';
 
 /** Beta cap of the deployed program for USDC deals (per deal, smallest units). */
@@ -402,7 +402,7 @@ export class JobFailed extends Error {
 export const JOB_FAILED = { error: 'job_failed', message: 'The seller could not complete this job. Do not confirm; after the deadlines each side gets its own money back.' } as const;
 
 /**
- * Agent402 Bond Job Protocol v1, seller side.
+ * BondProbe Bond Job Protocol v1, seller side.
  * - `handle(req)`: GET {base}/quote, POST {base}/open, POST {base}/deliver. Returns null for other paths so you can chain
  *   your own routes. Works with any Fetch-style runtime (Node, Workers).
  * - `processOpenJobs()`: run this on a timer (every few minutes). It does the work for every prepared deal that is open on

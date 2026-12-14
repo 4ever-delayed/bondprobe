@@ -3,11 +3,11 @@
 // minimum review window.
 import { Keypair, PublicKey } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
-import * as client from '@agent402-dev/bond-client/v2';
-import { bondV2PolicyFromEnv, bondV2Settle, evaluateV2, type BondV2Deps } from '@agent402-dev/pay-mcp/bond-v2';
-import { bondPolicyFromEnv } from '@agent402-dev/pay-mcp/bond-sign';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
-import { JOB_PROTOCOL_V2, type JobQuoteV2 } from '@agent402-dev/bond-client/job-v2';
+import * as client from '@bondprobe/bond-client/v2';
+import { bondV2PolicyFromEnv, bondV2Settle, evaluateV2, type BondV2Deps } from '@bondprobe/pay-mcp/bond-v2';
+import { bondPolicyFromEnv } from '@bondprobe/pay-mcp/bond-sign';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
+import { JOB_PROTOCOL_V2, type JobQuoteV2 } from '@bondprobe/bond-client/job-v2';
 
 const PROGRAM = client.BOND_V2_PROGRAM_ID.toBase58();
 const key = () => Keypair.generate().publicKey;

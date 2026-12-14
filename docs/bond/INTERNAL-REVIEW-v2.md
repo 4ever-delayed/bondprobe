@@ -1,6 +1,6 @@
-# Agent402 Bond v2 — Internal Review (not an independent audit)
+# BondProbe Bond v2 — Internal Review (not an independent audit)
 
-Status: deployed on mainnet as `Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev` on 2026-11-24; upgrade authority removed the same day. Scope: `programs-v2/` (program, rules crate, tests), `@agent402-dev/bond-client` v2 and job-v2, the v2 seller (`pay-server/bond-v2`) and buyer (`pay-mcp` `bond_v2_*`). **Reviewed internally by the developers. This was not an independent audit.**
+Status: deployed on mainnet as `Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev` on 2026-11-24; upgrade authority removed the same day. Scope: `programs-v2/` (program, rules crate, tests), `@bondprobe/bond-client` v2 and job-v2, the v2 seller (`pay-server/bond-v2`) and buyer (`pay-mcp` `bond_v2_*`). **Reviewed internally by the developers. This was not an independent audit.**
 
 ## Method
 

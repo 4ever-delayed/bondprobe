@@ -1,4 +1,4 @@
-// Standard x402 v2 (exact, Solana): resource-server-side processing steps (internal to @agent402-dev/pay-server, used by gate.ts).
+// Standard x402 v2 (exact, Solana): resource-server-side processing steps (internal to @bondprobe/pay-server, used by gate.ts).
 //
 // Flow: verify → (caller's work) → settle
 //  - verifyPaymentHeader: checks the payment's chosen requirement (accepted) equals the current one (official matching), the resource path, claims it in the ledger, facilitator verify

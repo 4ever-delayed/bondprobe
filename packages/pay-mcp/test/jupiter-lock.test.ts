@@ -1,7 +1,7 @@
 // Jupiter Lock escrow decoder (pay-mcp locks): layout from the program's on-chain IDL, schedule math, irrevocability
 import { Keypair, type PublicKey } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
-import { decodeJupiterLock, isIrrevocable, lockedAt } from '@agent402-dev/pay-mcp/locks';
+import { decodeJupiterLock, isIrrevocable, lockedAt } from '@bondprobe/pay-mcp/locks';
 
 const VESTING_ESCROW_SIZE = 296;
 const VESTING_ESCROW_DISCRIMINATOR = [244, 119, 183, 4, 73, 116, 135, 195];

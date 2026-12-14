@@ -1,10 +1,10 @@
 // Bounty #26 runs (#30, #46): small local models pass ".../quote" as the seller URL, get "quote: HTTP 404" and stop.
 // The refusal now names the base URL to pass. No extra request and no URL rewrite: what is fetched is unchanged.
 import { describe, expect, it } from 'vitest';
-import * as client from '@agent402-dev/bond-client/v2';
-import { baseUrlHint, bondV2Quote, type BondV2Deps } from '@agent402-dev/pay-mcp/bond-v2';
-import { bondPolicyFromEnv } from '@agent402-dev/pay-mcp/bond-sign';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
+import * as client from '@bondprobe/bond-client/v2';
+import { baseUrlHint, bondV2Quote, type BondV2Deps } from '@bondprobe/pay-mcp/bond-v2';
+import { bondPolicyFromEnv } from '@bondprobe/pay-mcp/bond-sign';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
 
 describe('bond_v2 base URL hint', () => {
   it('names the base URL only when the path ends in an endpoint', () => {

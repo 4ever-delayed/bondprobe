@@ -37,10 +37,10 @@ describe('third-party notices', () => {
   });
 
   it('renders one block per package version, sorted, with the text; Apache-2.0 without a file points to LICENSE', () => {
-    const t = renderNotices('@agent402-dev/pay-mcp', '0.17.0', [
+    const t = renderNotices('@bondprobe/pay-mcp', '0.17.0', [
       pkg({ name: 'zod', version: '3.0.0' }), pkg({ name: '@solana-program/token', version: '0.16.1', license: 'Apache-2.0', licenseText: null }), pkg({ name: 'zod', version: '3.0.0' }),
     ]);
-    expect(t).toContain('Third-party software notices for @agent402-dev/pay-mcp 0.17.0');
+    expect(t).toContain('Third-party software notices for @bondprobe/pay-mcp 0.17.0');
     expect(t).toContain('code from the 2 open-source packages below');
     expect(t.indexOf('@solana-program/token 0.16.1')).toBeLessThan(t.indexOf('zod 3.0.0'));
     expect(t.match(/^zod 3\.0\.0$/gm)).toHaveLength(1);

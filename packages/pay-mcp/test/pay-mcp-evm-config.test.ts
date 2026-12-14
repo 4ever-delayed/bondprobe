@@ -1,6 +1,6 @@
 // Base (EVM) settings parsing (packages/pay-mcp/src/evm-config.ts). Defaults keep Solana only.
 import { describe, expect, it } from 'vitest';
-import { chooseChain, evmConfigFromEnv } from '@agent402-dev/pay-mcp/evm-config';
+import { chooseChain, evmConfigFromEnv } from '@bondprobe/pay-mcp/evm-config';
 
 describe('evmConfigFromEnv', () => {
   it('nothing set: Solana only, Base off, no problems', () => {

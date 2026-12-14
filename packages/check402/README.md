@@ -1,20 +1,21 @@
-# @agent402-dev/check402
+# @bondprobe/check402
 
 Reads your paid URL's `402 Payment Required` answer the way an [x402](https://github.com/coinbase/x402) buyer's agent will, and lists what to fix.
 One request, no payment header. Nothing is signed or paid, and no key is read.
 
 ```sh
-npx -y @agent402-dev/check402 https://api.example.com/x402/report
-npx -y @agent402-dev/check402 https://api.example.com/x402/search --post '{"q":"test"}' --json
-npx -y @agent402-dev/check402 https://api.example.com/x402/report --discovery
+npx -y @bondprobe/check402 https://api.example.com/x402/report
+npx -y @bondprobe/check402 https://api.example.com/x402/search --post '{"q":"test"}' --json
+npx -y @bondprobe/check402 https://api.example.com/x402/report --discovery
 ```
 
-It is the `check` command of [`@agent402-dev/pay-server`](https://www.npmjs.com/package/@agent402-dev/pay-server) (same rules, same output, same exit codes),
+It is the `check` command of [`@bondprobe/pay-server`](https://www.npmjs.com/package/@bondprobe/pay-server) (same rules, same output, same exit codes),
 shipped as a single file with no dependencies, so `npx` starts in seconds instead of installing pay-server's Solana and Base libraries.
 `check402 check <url>` also works, so commands copied from pay-server's docs keep working.
 
-Part of the [Agent402 toolkit](https://github.com/agent402-dev/agent402-toolkit).
-Not related to `agent402.tools`, `@agents402` or other similarly named sites, accounts or projects, including projects named "a402" on other chains.
+Part of the [BondProbe toolkit](https://github.com/bondprobe/bondprobe).
+Agent402 is now BondProbe: same maintainers, same Solana program addresses ([migration guide](https://github.com/bondprobe/bondprobe/blob/main/MIGRATING.md)).
+BondProbe is an independent open-source project, not affiliated with `agent402.tools`, Havok Holdings LLC, `@agents402` or other similarly named projects.
 
 > Findings describe the 402 answer only. Not investment advice.
 

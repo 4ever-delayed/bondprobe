@@ -1,4 +1,4 @@
-// Agent402 bond: build an admin instruction for the Squads multisig to propose.
+// BondProbe bond: build an admin instruction for the Squads multisig to propose.
 // Prints the instruction (program, accounts, data) and a base58/base64 legacy
 // transaction message whose fee payer and only signer is the Squads vault.
 // Nothing is signed or sent here; the multisig members approve it in Squads.

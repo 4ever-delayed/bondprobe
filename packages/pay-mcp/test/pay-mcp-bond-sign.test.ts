@@ -1,4 +1,4 @@
-// @agent402-dev/pay-mcp Agent402 Bond signing tools: our kit builders = bond-client (web3.js) builders, wire format round trips,
+// @bondprobe/pay-mcp BondProbe Bond signing tools: our kit builders = bond-client (web3.js) builders, wire format round trips,
 // bond_open accepts only the exact open transaction rebuilt for this wallet, refusals never sign or send, confirm/pay and settle.
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,12 +7,12 @@ import { Keypair, PublicKey, Transaction, type TransactionInstruction } from '@s
 import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { createKeyPairSignerFromBytes, signBytes } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
-import * as bc from '@agent402-dev/bond-client';
-import { BOND_PROGRAM, DEAL_DISCRIMINATOR } from '@agent402-dev/pay-mcp/bond';
-import { compileMessage, type Ix, openIx, parseTx, payIx, confirmIx, settleAndClaimIxs, TOKEN_PROGRAM } from '@agent402-dev/pay-mcp/bond-tx';
-import { bondConfirmAndPay, bondOpen, bondPolicyFromEnv, bondSettle, type BondRpc, type BondSignDeps, type Confirm } from '@agent402-dev/pay-mcp/bond-sign';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
+import * as bc from '@bondprobe/bond-client';
+import { BOND_PROGRAM, DEAL_DISCRIMINATOR } from '@bondprobe/pay-mcp/bond';
+import { compileMessage, type Ix, openIx, parseTx, payIx, confirmIx, settleAndClaimIxs, TOKEN_PROGRAM } from '@bondprobe/pay-mcp/bond-tx';
+import { bondConfirmAndPay, bondOpen, bondPolicyFromEnv, bondSettle, type BondRpc, type BondSignDeps, type Confirm } from '@bondprobe/pay-mcp/bond-sign';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
 
 const U = 1_000_000n;
 const DAY = 86_400n;
@@ -142,7 +142,7 @@ describe('bond_open', () => {
     ['extra instruction', async () => ({ tx: sellerOpenTx([bc.open(ref(), terms()), bc.open(ref(2n), terms())]) }), 'exactly 1 instruction'],
     ['buyer made fee payer', async () => ({ tx: sellerOpenTx([bc.open(ref(), terms())], buyerKp, [sellerKp]) }), 'does not match'],
     ['other mint', async () => ({ tx: sellerOpenTx([bc.open({ ...ref(), mint: new PublicKey(bc.MINTS.devnet.USDC) }, terms())]) }), 'is not supported'],
-    ['not an open', async () => ({ tx: sellerOpenTx([bc.markDelivered(ref())]) }), 'not an Agent402 Bond open'],
+    ['not an open', async () => ({ tx: sellerOpenTx([bc.markDelivered(ref())]) }), 'not a BondProbe Bond open'],
     ['user declines', async () => ({ tx: sellerOpenTx([bc.open(ref(), terms())]), opts: { confirm: 'decline' } }), 'declined_by_user'],
     ['client cannot ask', async () => ({ tx: sellerOpenTx([bc.open(ref(), terms())]), opts: { confirm: 'unsupported' } }), 'confirmation_required'],
     ['no wallet', async () => ({ tx: sellerOpenTx([bc.open(ref(), terms())]), opts: { wallet: null } }), 'no wallet'],
@@ -272,7 +272,7 @@ describe('security review fixes (buyer side)', () => {
   });
 
   it('M-1: two spending calls at the same time cannot both pass the daily cap', async () => {
-    const { withSpendLock } = await import('@agent402-dev/pay-mcp/spend-lock');
+    const { withSpendLock } = await import('@bondprobe/pay-mcp/spend-lock');
     // Cap 15 USDC/day, each open locks a 10 USDC deposit (one fits, two do not); the human answers slowly
     const s = await setup({ X402_MAX_USD_PER_DAY: '15' });
     s.deps.confirm = async () => { await new Promise((r) => setTimeout(r, 30)); return 'accept'; };
@@ -306,9 +306,9 @@ describe('security review fixes (buyer side)', () => {
   });
 
   it('L-2 / L-8: display with 0 decimals; malformed job terms are refused with a reason', async () => {
-    const { formatUnits } = await import('@agent402-dev/pay-mcp/units');
+    const { formatUnits } = await import('@bondprobe/pay-mcp/units');
     expect(formatUnits(1234567n, 'tokens', 0)).toBe('1,234,567 tokens');
-    const { checkJobTerms } = await import('@agent402-dev/bond-client/job');
+    const { checkJobTerms } = await import('@bondprobe/bond-client/job');
     expect(checkJobTerms({ price: 'abc', sellerBond: '1', buyerDeposit: '1', deliverBy: '1', lateWindow: '0', payWindow: '1' })).toEqual(['terms.price must be a decimal string']);
     expect(checkJobTerms(null)).toHaveLength(6);
   });
@@ -400,7 +400,7 @@ describe('Bond v1: late window longer than pay window + 1 day (confirm possible,
     expect(await bondConfirmAndPay(ok.deps, deal)).toMatchObject({ result: 'confirmed_and_paid' });
   });
   it('bond_job_quote evaluation refuses such quotes', async () => {
-    const { evaluate } = await import('@agent402-dev/pay-mcp/bond-job');
+    const { evaluate } = await import('@bondprobe/pay-mcp/bond-job');
     const s = await setup();
     const q = { protocol: 'agent402-bond-job/1', program: BOND_PROGRAM, seller, mint: USDC.toBase58(), tokenProgram: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
       price: String(20n * U), sellerBond: String(2n * U), buyerDeposit: String(5n * U), deliverSeconds: '600', lateWindow: String(7n * DAY), payWindow: String(DAY), description: 'x' };

@@ -1,4 +1,4 @@
-// @agent402-dev/bond-seller-mcp: an agent sells a job. Seller MCP tools ↔ buyer pay-mcp signing, over the fake chain.
+// @bondprobe/bond-seller-mcp: an agent sells a job. Seller MCP tools ↔ buyer pay-mcp signing, over the fake chain.
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,16 +8,16 @@ import { createKeyPairSignerFromBytes, signBytes } from '@solana/kit';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it } from 'vitest';
-import { BOND_PROGRAM } from '@agent402-dev/pay-mcp/bond';
-import { bondConfirmAndPay, bondOpen, bondPolicyFromEnv, type BondSignDeps } from '@agent402-dev/pay-mcp/bond-sign';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
-import { t2 } from '@agent402-dev/bond-client/rules';
-import { sellerConfigFromEnv, usdcToAtomic } from '@agent402-dev/bond-seller-mcp/config';
-import { fileBondStore } from '@agent402-dev/bond-seller-mcp/file-store';
-import { serveHttp } from '@agent402-dev/bond-seller-mcp/http';
-import { buildSeller } from '@agent402-dev/bond-seller-mcp/seller';
-import { createSellerServer } from '@agent402-dev/bond-seller-mcp/tools';
+import { BOND_PROGRAM } from '@bondprobe/pay-mcp/bond';
+import { bondConfirmAndPay, bondOpen, bondPolicyFromEnv, type BondSignDeps } from '@bondprobe/pay-mcp/bond-sign';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
+import { t2 } from '@bondprobe/bond-client/rules';
+import { sellerConfigFromEnv, usdcToAtomic } from '@bondprobe/bond-seller-mcp/config';
+import { fileBondStore } from '@bondprobe/bond-seller-mcp/file-store';
+import { serveHttp } from '@bondprobe/bond-seller-mcp/http';
+import { buildSeller } from '@bondprobe/bond-seller-mcp/seller';
+import { createSellerServer } from '@bondprobe/bond-seller-mcp/tools';
 import { BH, chain, NOW } from './helpers/bond-fake-chain.js';
 
 const sellerKp = Keypair.generate(), buyerKp = Keypair.generate();

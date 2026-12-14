@@ -5,16 +5,16 @@ signs a payment, retries the same request with a `PAYMENT-SIGNATURE` header, and
 the payment on chain. On Solana the `exact` scheme moves USDC (an SPL token) straight to your wallet; you never hold the buyer's key and
 the buyer never holds yours.
 
-This page shows both sides with the open-source Agent402 toolkit (Apache-2.0).
+This page shows both sides with the open-source BondProbe toolkit (Apache-2.0).
 
 ## Sell: one paid route
 
 ```bash
-npm install @agent402-dev/pay-server
+npm install @bondprobe/pay-server
 ```
 
 ```ts
-import { paidRouteHandler, storageLedger } from '@agent402-dev/pay-server/route';
+import { paidRouteHandler, storageLedger } from '@bondprobe/pay-server/route';
 
 const handle = paidRouteHandler({
   path: '/x402/job',
@@ -30,13 +30,13 @@ const handle = paidRouteHandler({
 - Your receiving address needs a USDC token account before the first payment (`exact` payments do not create it).
 - Default facilitators: PayAI, then Dexter. As of 2026-11-22, PayAI's documentation describes a free tier of up to 10,000 settlements per month without an API key; check current terms before production use.
 
-Prefer a deployable starting point? The [Cloudflare Workers template](https://github.com/agent402-dev/agent402-toolkit/tree/main/packages/pay-server/examples/bond-seller-worker)
+Prefer a deployable starting point? The [Cloudflare Workers template](https://github.com/bondprobe/bondprobe/tree/main/packages/pay-server/examples/bond-seller-worker)
 sells the same work per request (`X402_PRICE_USD`) and, optionally, as a bonded job.
 
 ## Check your own 402 without a wallet
 
 ```bash
-npx -y @agent402-dev/pay-server check https://your-api.example.com/x402/job --post '{"text":"hello"}'
+npx -y @bondprobe/pay-server check https://your-api.example.com/x402/job --post '{"text":"hello"}'
 ```
 
 One request, no payment header. Each line is `fix`, `note` or `ok` (x402 v2 header, network id, USDC mint, amount format, `payTo`,
@@ -45,7 +45,7 @@ One request, no payment header. Each line is `fix`, `note` or `ok` (x402 v2 head
 ## Buy: let an AI agent pay, within your rules
 
 ```bash
-npx -y @agent402-dev/pay-mcp init   # a small wallet just for the agent
+npx -y @bondprobe/pay-mcp init   # a small wallet just for the agent
 ```
 
 Add the MCP server to your client with your own rules. Without them every payment is refused:
@@ -63,9 +63,9 @@ USDC on Base works the same way when you turn it on (`X402_ALLOWED_NETWORKS=sola
 
 ## Links
 
-- pay-server: https://www.npmjs.com/package/@agent402-dev/pay-server
-- pay-mcp: https://www.npmjs.com/package/@agent402-dev/pay-mcp
-- Getting started: https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/getting-started.md
-- Which sellers pay-mcp reads today: https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/works-with.md
+- pay-server: https://www.npmjs.com/package/@bondprobe/pay-server
+- pay-mcp: https://www.npmjs.com/package/@bondprobe/pay-mcp
+- Getting started: https://github.com/bondprobe/bondprobe/blob/main/docs/getting-started.md
+- Which sellers pay-mcp reads today: https://github.com/bondprobe/bondprobe/blob/main/docs/works-with.md
 
 Internal review only, not independently audited.

@@ -1,15 +1,15 @@
 # Example: a bonded job between two agents
 
-A seller agent offers a job over HTTP. Before any work starts, the seller locks a performance bond and the buyer locks a deposit in an Agent402 Bond deal. The seller does the work, marks delivery on-chain and returns the result. The buyer checks the result, confirms, and pays the balance directly to the seller.
+A seller agent offers a job over HTTP. Before any work starts, the seller locks a performance bond and the buyer locks a deposit in a BondProbe Bond deal. The seller does the work, marks delivery on-chain and returns the result. The buyer checks the result, confirms, and pays the balance directly to the seller.
 
-Use plain x402 (`@agent402-dev/pay-server`) for instant pay-per-request calls. Use a bond when the work takes time, costs more than a single request, or the buyer wants the seller to have something at stake.
+Use plain x402 (`@bondprobe/pay-server`) for instant pay-per-request calls. Use a bond when the work takes time, costs more than a single request, or the buyer wants the seller to have something at stake.
 
 ## Files
 
 | File | What it does |
 | --- | --- |
-| `seller.ts` | HTTP service: `GET /quote`, `POST /open`, `POST /deliver`, built on the seller SDK `@agent402-dev/pay-server/bond` |
-| `buyer.ts` | Agent that checks the quote, verifies the `open` transaction, signs, checks the result, pays. An AI agent can use `@agent402-dev/pay-mcp` (`bond_open`, `bond_confirm_and_pay`, `bond_settle`) instead |
+| `seller.ts` | HTTP service: `GET /quote`, `POST /open`, `POST /deliver`, built on the seller SDK `@bondprobe/pay-server/bond` |
+| `buyer.ts` | Agent that checks the quote, verifies the `open` transaction, signs, checks the result, pays. An AI agent can use `@bondprobe/pay-mcp` (`bond_open`, `bond_confirm_and_pay`, `bond_settle`) instead |
 | `common.ts` | Wire format, sending by polling, buyer message signature |
 | `demo.ts` | Runs both sides end to end on a local mainnet fork |
 | `checks.ts` | Offline checks: the buyer refuses tampered `open` transactions and quotes outside its limits |

@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { jsonlHistory, type HistoryEntry } from '@agent402-dev/pay-mcp/history';
-import { evaluate, policyFromEnv } from '@agent402-dev/pay-mcp/policy';
+import { jsonlHistory, type HistoryEntry } from '@bondprobe/pay-mcp/history';
+import { evaluate, policyFromEnv } from '@bondprobe/pay-mcp/policy';
 import type { PaymentRequirements } from '@x402/core/types';
-import { spendingReport } from '@agent402-dev/pay-mcp/report';
+import { spendingReport } from '@bondprobe/pay-mcp/report';
 
 const SOL_USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const BASE_USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';

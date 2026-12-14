@@ -23,14 +23,14 @@ jobs:
       - run: npm test
 
   bond-core:
-    name: Agent402 Bond core rules (Rust)
+    name: BondProbe Bond core rules (Rust)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: cargo test --manifest-path programs/Cargo.toml -p agent402-bond-core --locked
 
   bond-v2-core:
-    name: Agent402 Bond v2 core rules (Rust)
+    name: BondProbe Bond v2 core rules (Rust)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

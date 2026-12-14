@@ -1,9 +1,9 @@
 {
-  "name": "agent402-toolkit",
+  "name": "bondprobe",
   "version": "0.0.0",
   "private": true,
-  "description": "Agent402 toolkit for Solana: factual token checks, and x402 payments in USDC and PREQ.",
-  "author": "Agent402",
+  "description": "BondProbe toolkit for Solana: x402 payments in USDC, bonded jobs (Bond v2), and factual token checks.",
+  "author": "BondProbe",
   "license": "Apache-2.0",
   "type": "module",
   "workspaces": [

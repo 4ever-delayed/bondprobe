@@ -2,7 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { BondJob, BondJobStore } from '@agent402-dev/pay-server/bond';
+import type { BondJob, BondJobStore } from '@bondprobe/pay-server/bond';
 
 export function fileBondStore(path: string): BondJobStore {
   let jobs: Record<string, BondJob> | null = null;

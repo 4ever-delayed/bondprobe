@@ -17,18 +17,18 @@ Claude Code:
 ```bash
 claude mcp add a402-try \
   -e X402_ALLOWED_DOMAINS=agent402-tx-receipts.agent402-ebc.workers.dev \
-  -- npx -y @agent402-dev/pay-mcp
+  -- npx -y @bondprobe/pay-mcp
 ```
 
-(Other MCP clients: command `npx`, args `["-y", "@agent402-dev/pay-mcp"]`, the same `env`.)
+(Other MCP clients: command `npx`, args `["-y", "@bondprobe/pay-mcp"]`, the same `env`.)
 
 **First start.** The first `npx` run downloads the server: from pay-mcp 0.17.0 one package of about 4 MB (about 65 MB more if you add the Base add-on). On Windows with an empty npm cache it answered the MCP client in about 8 seconds. Some MCP clients give up on a server that does not answer in time; if yours reports a timeout, run this once in a terminal, then restart the client. It only downloads the package and prints the help text:
 
 ```bash
-npx -y @agent402-dev/pay-mcp help
+npx -y @bondprobe/pay-mcp help
 ```
 
-Or install pay-mcp with its [`buy-bonded-job`](../plugins/agent402-pay/skills/buy-bonded-job/SKILL.md) skill as a Claude Code plugin: `claude plugin marketplace add agent402-dev/agent402-toolkit`, then `claude plugin install agent402-pay@agent402`. In Codex: `codex plugin marketplace add agent402-dev/agent402-toolkit`, then `codex plugin add agent402-pay@agent402` (needs git on PATH). Cursor: manifests are in `.cursor-plugin/`; not in the Cursor Marketplace yet, see [`plugins/README.md`](../plugins/README.md) to try one locally. The plugin starts the server with no settings, so every payment is refused. The seller and token-facts plugins are listed in [`plugins/README.md`](../plugins/README.md).
+Or install pay-mcp with its [`buy-bonded-job`](../plugins/bondprobe-pay/skills/buy-bonded-job/SKILL.md) skill as a Claude Code plugin: `claude plugin marketplace add bondprobe/bondprobe`, then `claude plugin install bondprobe-pay@bondprobe`. In Codex: `codex plugin marketplace add bondprobe/bondprobe`, then `codex plugin add bondprobe-pay@bondprobe` (needs git on PATH). Cursor: manifests are in `.cursor-plugin/`; not in the Cursor Marketplace yet, see [`plugins/README.md`](../plugins/README.md) to try one locally. The plugin starts the server with no settings, so every payment is refused. The seller and token-facts plugins are listed in [`plugins/README.md`](../plugins/README.md).
 
 Then ask your agent:
 
@@ -44,12 +44,12 @@ The two sellers in the directory today are run by the toolkit developer, and are
 
 ## Buyer: let your AI agent pay for an API
 
-`@agent402-dev/pay-mcp` is an MCP server that pays [x402](https://github.com/coinbase/x402) APIs in USDC on Solana from a wallet on your machine. It refuses every payment until you name the domains and recipients it may pay and set limits.
+`@bondprobe/pay-mcp` is an MCP server that pays [x402](https://github.com/coinbase/x402) APIs in USDC on Solana from a wallet on your machine. It refuses every payment until you name the domains and recipients it may pay and set limits.
 
 **1. Create a small wallet just for the agent**
 
 ```bash
-npx -y @agent402-dev/pay-mcp init
+npx -y @bondprobe/pay-mcp init
 ```
 
 It writes `~/.agent402/pay-wallet.json`, prints the address, and shows how to fund it. Send a few USDC; per-request payments need no SOL (the x402 facilitator pays the network fee). Bonded jobs need about 0.01 SOL for their network fees. Keep only what you are willing to let the agent spend. `init` also prints ready-to-paste settings for Claude Code, Claude Desktop and Cursor.
@@ -59,19 +59,19 @@ It writes `~/.agent402/pay-wallet.json`, prints the address, and shows how to fu
 Claude Code:
 
 ```bash
-claude mcp add a402-pay \
+claude mcp add bondprobe-pay \
   -e X402_KEYPAIR_PATH="$HOME/.agent402/pay-wallet.json" \
   -e X402_ALLOWED_DOMAINS="api.example.com" \
   -e X402_TRUSTED_PAY_TO="PAYTO_ADDRESS_OF_THAT_API" \
   -e X402_MAX_USD=0.10 -e X402_MAX_USD_PER_DAY=1 \
-  -- npx -y @agent402-dev/pay-mcp
+  -- npx -y @bondprobe/pay-mcp
 ```
 
 Replace `api.example.com` with the API host you choose and `PAYTO_ADDRESS_OF_THAT_API` with its `payTo` address (from `x402_quote`). `X402_MAX_USD` and `X402_MAX_USD_PER_DAY` default to 0.05 and 1 USDC when unset; a value that is not a number stops the server instead of falling back. Put an RPC URL that contains a key in `X402_RPC_URL`, not on the command line (shell history and process lists show command lines).
 
 Other MCP clients: same command and variables ([README](../packages/pay-mcp/README.md#connect)).
 
-**Base (optional, off by default).** Per-request payments can also use USDC on Base: set `X402_ALLOWED_NETWORKS=solana,base` and `X402_EVM_KEY_PATH`; the same domains, recipients and limits apply, shared across networks ([details](../packages/pay-mcp/README.md#base-evm-per-request-payments-off-by-default)). Agent402 Bond stays on Solana. A `claude mcp add` example that starts on the testnets (Solana devnet and Base Sepolia) is in the [pay-mcp README](../packages/pay-mcp/README.md#base-evm-per-request-payments-off-by-default).
+**Base (optional, off by default).** Per-request payments can also use USDC on Base: set `X402_ALLOWED_NETWORKS=solana,base` and `X402_EVM_KEY_PATH`; the same domains, recipients and limits apply, shared across networks ([details](../packages/pay-mcp/README.md#base-evm-per-request-payments-off-by-default)). BondProbe Bond stays on Solana. A `claude mcp add` example that starts on the testnets (Solana devnet and Base Sepolia) is in the [pay-mcp README](../packages/pay-mcp/README.md#base-evm-per-request-payments-off-by-default).
 
 **3. Ask your agent**
 
@@ -81,7 +81,7 @@ Other MCP clients: same command and variables ([README](../packages/pay-mcp/READ
 
 To find APIs, use an x402 directory such as [x402scan](https://www.x402scan.com). The [seller directory](../directory) lists sellers of bonded jobs (`bond_find_sellers`); two of them are run by this toolkit's developer and are marked as such.
 
-**Bonded jobs (optional).** For work that takes time, a seller can lock a bond in [Agent402 Bond](../programs-v2) and you lock a deposit. Set `X402_BOND_SELLERS` and `X402_BOND_MAX_USD` to allow it, then use `bond_v2_quote` → `bond_v2_start` → `bond_v2_result` → `bond_v2_accept` → `bond_v2_settle` ([details](../packages/pay-mcp/README.md#agent402-bond-v2-buyer-side)).
+**Bonded jobs (optional).** For work that takes time, a seller can lock a bond in [BondProbe Bond](../programs-v2) and you lock a deposit. Set `X402_BOND_SELLERS` and `X402_BOND_MAX_USD` to allow it, then use `bond_v2_quote` → `bond_v2_start` → `bond_v2_result` → `bond_v2_accept` → `bond_v2_settle` ([details](../packages/pay-mcp/README.md#bondprobe-bond-v2-buyer-side)).
 
 ### How to pay (FAQ)
 
@@ -127,8 +127,8 @@ Pick the shape that fits your work.
 
 Selling through an agent on your machine: the [bond-seller-mcp install guide for agents](../packages/bond-seller-mcp/llms-install.md) adds the server with no settings first, shows what is missing, and takes every price and bond value from you.
 
-To read the [`sell-bonded-job`](../plugins/agent402-sell/skills/sell-bonded-job/SKILL.md) skill and the seller tools before setting up a wallet, install them as a Claude Code plugin: `claude plugin marketplace add agent402-dev/agent402-toolkit`, then `claude plugin install agent402-sell@agent402`.
-In Codex: `codex plugin marketplace add agent402-dev/agent402-toolkit`, then `codex plugin add agent402-sell@agent402` (needs git on PATH). The plugin starts the server with no settings, so it cannot sell until you add yours.
+To read the [`sell-bonded-job`](../plugins/bondprobe-sell/skills/sell-bonded-job/SKILL.md) skill and the seller tools before setting up a wallet, install them as a Claude Code plugin: `claude plugin marketplace add bondprobe/bondprobe`, then `claude plugin install bondprobe-sell@bondprobe`.
+In Codex: `codex plugin marketplace add bondprobe/bondprobe`, then `codex plugin add bondprobe-sell@bondprobe` (needs git on PATH). The plugin starts the server with no settings, so it cannot sell until you add yours.
 
 **Fastest path: the Cloudflare Workers template** (one Worker sells both per request and bonded jobs)
 
@@ -143,7 +143,7 @@ In Codex: `codex plugin marketplace add agent402-dev/agent402-toolkit`, then `co
    ```
 
 4. Open `https://<your-worker>/quote` to see what buyers see.
-5. If you set `X402_PRICE_USD`, check the per-request price the way a buyer's agent reads it, with no wallet and nothing paid: `x402_quote` with `POST https://<your-worker>/x402/job` and no body. See [Check your own 402 without a wallet](../packages/pay-server/README.md#check-your-own-402-without-a-wallet). Or from a terminal: `npx -y @agent402-dev/pay-server check https://<your-worker>/x402/job --post '<example input>'`.
+5. If you set `X402_PRICE_USD`, check the per-request price the way a buyer's agent reads it, with no wallet and nothing paid: `x402_quote` with `POST https://<your-worker>/x402/job` and no body. See [Check your own 402 without a wallet](../packages/pay-server/README.md#check-your-own-402-without-a-wallet). Or from a terminal: `npx -y @bondprobe/pay-server check https://<your-worker>/x402/job --post '<example input>'`.
 6. Optional: also take USDC on Base at the same route by setting `X402_BASE_PAY_TO`, `X402_BASE_FACILITATOR_URL` and the `BASE_RPC_URL` secret ([how](../packages/pay-server/examples/bond-seller-worker/README.md#also-take-usdc-on-base-optional)). Unset, nothing changes.
 
 **Get found**

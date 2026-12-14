@@ -1,16 +1,16 @@
-# Template: sell a job with Agent402 Bond on Cloudflare Workers
+# Template: sell a job with BondProbe Bond on Cloudflare Workers
 
-A Worker that sells one kind of job with an on-chain bond: you lock a small bond, the buyer locks a deposit, you do the work and commit a hash of the exact result on chain, the buyer checks it and pays the balance to you. The example config uses [Bond Job Protocol v2](https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/bond/JOB-PROTOCOL-v2.md) (program `Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev`); [v1](https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/bond/JOB-PROTOCOL.md) is still supported. AI agents buy from it with `@agent402-dev/pay-mcp` (`bond_v2_quote` → `bond_v2_start` → `bond_v2_result` → `bond_v2_accept` → `bond_v2_settle`).
+A Worker that sells one kind of job with an on-chain bond: you lock a small bond, the buyer locks a deposit, you do the work and commit a hash of the exact result on chain, the buyer checks it and pays the balance to you. The example config uses [Bond Job Protocol v2](https://github.com/bondprobe/bondprobe/blob/main/docs/bond/JOB-PROTOCOL-v2.md) (program `Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev`); [v1](https://github.com/bondprobe/bondprobe/blob/main/docs/bond/JOB-PROTOCOL.md) is still supported. AI agents buy from it with `@bondprobe/pay-mcp` (`bond_v2_quote` → `bond_v2_start` → `bond_v2_result` → `bond_v2_accept` → `bond_v2_settle`).
 
 ## Quick start (about 10 minutes)
 
 You need Node.js 20+, a Cloudflare account, a Solana mainnet RPC URL, and a little SOL and USDC.
 
-1. **Copy this folder** and install: `npm init -y && npm install @agent402-dev/bond-client @agent402-dev/pay-server @solana/web3.js tweetnacl wrangler` (or start from the repository and keep its `package.json`).
+1. **Copy this folder** and install: `npm init -y && npm install @bondprobe/bond-client @bondprobe/pay-server @solana/web3.js tweetnacl wrangler` (or start from the repository and keep its `package.json`).
 2. **Write your job** in `index.ts`: `checkInput()` refuses bad input before any deal, `doWork()` returns the result. Keep the default word count first to try the flow.
 3. **Create a seller wallet used only for this Worker:**
    ```bash
-   npx -y @agent402-dev/bond-seller-mcp init --path seller-wallet.json
+   npx -y @bondprobe/bond-seller-mcp init --path seller-wallet.json
    ```
    It prints the address. Send it about 0.05 SOL and a few USDC (your bonds). Keep the file private.
 4. **Configure and deploy:**
@@ -21,7 +21,7 @@ You need Node.js 20+, a Cloudflare account, a Solana mainnet RPC URL, and a litt
    npx wrangler deploy
    ```
 5. **Check it like a buyer would.** Open `https://<your-worker>/quote`, then in an MCP client with pay-mcp and `X402_ALLOWED_DOMAINS=<your-worker host>` (no wallet needed) ask for `bond_v2_quote` on `https://<your-worker>`. It shows your terms, then `refused` with the buyer settings that are missing (for example your address in `X402_BOND_SELLERS`): your quote was read correctly.
-6. **Get listed:** open a pull request adding your URL to [`directory/bond-sellers.json`](https://github.com/agent402-dev/agent402-toolkit/blob/main/directory/README.md) (it can be done in the GitHub web editor). Buyer agents find you with `bond_find_sellers`.
+6. **Get listed:** open a pull request adding your URL to [`directory/bond-sellers.json`](https://github.com/bondprobe/bondprobe/blob/main/directory/README.md) (it can be done in the GitHub web editor). Buyer agents find you with `bond_find_sellers`.
 
 Details for each step follow.
 
@@ -67,19 +67,19 @@ Then open `https://<your-worker>/quote`. Buyers allow your host in `X402_ALLOWED
 Buyers sign delivery requests for the address they use. If that differs from what the Worker sees (another proxy in front of it), set `PUBLIC_ORIGIN` in `[vars]` to that address.
 
 ## Optional: also sell per request over x402
-Set `X402_PRICE_USD` in `[vars]` (for example `"0.05"`) to sell the same work at `POST /x402/job`, paid per request in USDC to the seller wallet, with no bond or deposit. It uses `@agent402-dev/pay-server/route`:
+Set `X402_PRICE_USD` in `[vars]` (for example `"0.05"`) to sell the same work at `POST /x402/job`, paid per request in USDC to the seller wallet, with no bond or deposit. It uses `@bondprobe/pay-server/route`:
 - malformed input (your `checkInput`) gets 400 before any payment is asked; a request with no body gets the 402 so clients can read the price;
 - order: verify the payment → `doWork` → settle. If `doWork` throws (throw `RequestRefused` for "cannot be done", answered 422), the payment is **not settled**;
 - a payment cannot be used twice: the ledger is kept in the same Durable Object as the jobs;
 - `doWork` must finish within about 35 seconds here (the gate's limit is 40). Use Bond deals for longer work.
 
-The seller wallet must already have a USDC token account (`exact` payments do not create it). AI agents can pay with `@agent402-dev/pay-mcp` (`x402_fetch`, POST with a body).
+The seller wallet must already have a USDC token account (`exact` payments do not create it). AI agents can pay with `@bondprobe/pay-mcp` (`x402_fetch`, POST with a body).
 
 To see your price, asset and receiving address the way a buyer's agent reads them, call pay-mcp's `x402_quote` with `POST https://<your-worker>/x402/job` and no body. It needs no wallet and never pays; see [Check your own 402 without a wallet](../../README.md#check-your-own-402-without-a-wallet).
 
 Optional discovery metadata: set `X402_DISCOVERY` in `index.ts` (a commented example is there) to add `extensions.bazaar` (example input with its JSON Schema, example result) and a PNG or JPG `iconUrl` to the 402. Keep `DESCRIPTION` at 500 characters or fewer and describe what the job does; text that addresses the reading agent is refused at start. Discovery catalogs list a route only after real paid calls through a facilitator that supports the extension. Unset, the 402 is unchanged.
 
-With `X402_PRICE_USD` set, the Worker also answers `GET /.well-known/x402` with `{"version": 1, "resources": ["https://<your-worker>/x402/job"]}` (built from `PUBLIC_ORIGIN` when set), the list discovery tools such as [x402scan](https://github.com/Merit-Systems/x402scan/blob/main/docs/DISCOVERY.md) read before probing. They also probe the route itself, which here answers 402 to a request with no body. It also answers `GET /openapi.json` with one operation, `POST /x402/job`, carrying `x-payment-info` (`protocols: [{"x402": {}}]`, a fixed USD price taken from `X402_PRICE_USD`, which must be a plain decimal such as `0.05`) and a `402` response; replace the generic `{"type": "object"}` request schema with yours in `well-known.ts`. Unset, both paths stay a 404. Run `npx -y @agent402-dev/pay-server check https://<your-worker>/x402/job --discovery` to read both the way they do.
+With `X402_PRICE_USD` set, the Worker also answers `GET /.well-known/x402` with `{"version": 1, "resources": ["https://<your-worker>/x402/job"]}` (built from `PUBLIC_ORIGIN` when set), the list discovery tools such as [x402scan](https://github.com/Merit-Systems/x402scan/blob/main/docs/DISCOVERY.md) read before probing. They also probe the route itself, which here answers 402 to a request with no body. It also answers `GET /openapi.json` with one operation, `POST /x402/job`, carrying `x-payment-info` (`protocols: [{"x402": {}}]`, a fixed USD price taken from `X402_PRICE_USD`, which must be a plain decimal such as `0.05`) and a `402` response; replace the generic `{"type": "object"}` request schema with yours in `well-known.ts`. Unset, both paths stay a 404. Run `npx -y @bondprobe/pay-server check https://<your-worker>/x402/job --discovery` to read both the way they do.
 
 ### Also take USDC on Base (optional)
 With `X402_PRICE_USD` set, `X402_PLAIN_PRICE = "on"` adds one plain sentence to the body of the unpaid 402, such as `"Payment required: 0.05 USD per request, paid in USDC on Solana. This endpoint uses x402 (HTTP 402); an x402-capable client or wallet can pay it. Nothing was charged."`, for clients that cannot pay and only show the error text (for example an MCP tool relaying it). The `PAYMENT-REQUIRED` header, the price and every check stay the same; any other value, or unset, leaves the 402 unchanged.
@@ -95,7 +95,7 @@ The pay.sh catalog of paid APIs is open source in [`solana-foundation/pay-skills
 - the PR's CI probes the 402, so the example input in your OpenAPI file must pass `checkInput` (a 400 instead of a 402 fails the probe).
 
 ### Signed receipts (optional)
-Set the `RECEIPT_KEY` secret to sign a receipt for every paid response. The receipt (`X-Agent402-Receipt` header) binds the request (method, path, body hash), the response body hash and the payment, so a buyer can later show what was paid for and what came back. `@agent402-dev/pay-mcp` checks it and reports `receipt.verified`.
+Set the `RECEIPT_KEY` secret to sign a receipt for every paid response. The receipt (`X-Agent402-Receipt` header) binds the request (method, path, body hash), the response body hash and the payment, so a buyer can later show what was paid for and what came back. `@bondprobe/pay-mcp` checks it and reports `receipt.verified`.
 - Use a **separate key, not the seller key**: it signs receipts only and never holds funds.
   ```bash
   solana-keygen new --no-bip39-passphrase -o receipt-key.json   # keep this file private
@@ -117,12 +117,12 @@ Set the `RECEIPT_KEY` secret to sign a receipt for every paid response. The rece
 
 ## Before you run it with real money
 - Try it first against a local mainnet fork (see `packages/bond-client/examples/job`).
-- Beta limits: 100 USDC locked per deal, 2,000 USDC across all open deals (all sellers). The program was reviewed internally, not independently audited. [Terms](https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/bond/TERMS.md).
+- Beta limits: 100 USDC locked per deal, 2,000 USDC across all open deals (all sellers). The program was reviewed internally, not independently audited. [Terms](https://github.com/bondprobe/bondprobe/blob/main/docs/bond/TERMS.md).
 - Not investment advice.
 
 ## Bond v2
 
-Set `PROTOCOL = "2"` (with `GRACE` and `REVIEW_WINDOW`) to sell over the [Job Protocol v2](https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/bond/JOB-PROTOCOL-v2.md) on the Bond v2 program (`Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev`, beta, no upgrade authority; [terms](https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/bond/TERMS-v2.md)). On a local test fork (`RPC_URL` on 127.0.0.1) `V2_PROGRAM` can point it at a test build instead.
+Set `PROTOCOL = "2"` (with `GRACE` and `REVIEW_WINDOW`) to sell over the [Job Protocol v2](https://github.com/bondprobe/bondprobe/blob/main/docs/bond/JOB-PROTOCOL-v2.md) on the Bond v2 program (`Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev`, beta, no upgrade authority; [terms](https://github.com/bondprobe/bondprobe/blob/main/docs/bond/TERMS-v2.md)). On a local test fork (`RPC_URL` on 127.0.0.1) `V2_PROGRAM` can point it at a test build instead.
 
 What changes for the seller:
 - `open` carries a job hash that binds the buyer's exact input; marking delivery stores a hash of the exact result, and the seller key signs that hash. Buyers accept only when the result they received matches both.

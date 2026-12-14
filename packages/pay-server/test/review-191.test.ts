@@ -2,14 +2,14 @@
 // a seller configuration change does not orphan deals already open (terms compared with what was prepared).
 import { Keypair, PublicKey, type Transaction } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
-import * as client from '@agent402-dev/bond-client/v2';
-import { outputHashV2 } from '@agent402-dev/bond-client/job-v2';
-import { createBondSellerV2 } from '@agent402-dev/pay-server/bond-v2';
-import { memoryBondStore } from '@agent402-dev/pay-server/bond';
+import * as client from '@bondprobe/bond-client/v2';
+import { outputHashV2 } from '@bondprobe/bond-client/job-v2';
+import { createBondSellerV2 } from '@bondprobe/pay-server/bond-v2';
+import { memoryBondStore } from '@bondprobe/pay-server/bond';
 import { mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileBondStore } from '@agent402-dev/bond-seller-mcp/file-store';
+import { fileBondStore } from '@bondprobe/bond-seller-mcp/file-store';
 
 const key = () => Keypair.generate().publicKey;
 const USDC = new PublicKey('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');

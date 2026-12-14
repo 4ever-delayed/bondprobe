@@ -1,8 +1,8 @@
-// Test helper: a fake Solana RPC + chain that applies Agent402 Bond open, mark, confirm, pay, settle and claims
+// Test helper: a fake Solana RPC + chain that applies BondProbe Bond open, mark, confirm, pay, settle and claims
 // the way the program records them (deal account layout only; no token balances).
 import { PublicKey } from '@solana/web3.js';
-import { BOND_PROGRAM, DEAL_DISCRIMINATOR } from '@agent402-dev/pay-mcp/bond';
-import { BOND_DISC, decodeOpenData, parseTx } from '@agent402-dev/pay-mcp/bond-tx';
+import { BOND_PROGRAM, DEAL_DISCRIMINATOR } from '@bondprobe/pay-mcp/bond';
+import { BOND_DISC, decodeOpenData, parseTx } from '@bondprobe/pay-mcp/bond-tx';
 
 export const NOW = 1_800_000_000n;
 export const BH = 'GHtXQBsoZHVnNFa9YevAzFr17DJjgHXk3ycTKD5xD3Zi';

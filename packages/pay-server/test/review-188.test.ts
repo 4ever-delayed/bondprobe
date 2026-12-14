@@ -3,10 +3,10 @@ import { mkdtempSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { rpcEvmChain } from '@agent402-dev/pay-server/evm';
-import { ledgerClaim, memoryX402Ledger } from '@agent402-dev/pay-server';
-import { admissionGate, memoryBondStore } from '@agent402-dev/pay-server/bond';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
+import { rpcEvmChain } from '@bondprobe/pay-server/evm';
+import { ledgerClaim, memoryX402Ledger } from '@bondprobe/pay-server';
+import { admissionGate, memoryBondStore } from '@bondprobe/pay-server/bond';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
 
 const ASSET = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', FROM = '0x' + '1'.repeat(40), TO = '0x' + '2'.repeat(40);
 const NONCE = '0x' + 'ab'.repeat(32);

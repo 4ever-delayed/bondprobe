@@ -1,4 +1,4 @@
-// Checks a seller's signed receipt (header x-agent402-receipt, made by @agent402-dev/pay-server) against what this client actually sent, received and paid.
+// Checks a seller's signed receipt (header x-agent402-receipt, made by @bondprobe/pay-server) against what this client actually sent, received and paid.
 // The receipt proves that the holder of the receipt key signed it. Which seller owns that key is up to the seller to publish.
 import { getBase58Encoder } from '@solana/kit';
 

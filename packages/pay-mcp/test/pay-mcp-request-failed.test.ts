@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Keypair } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
-import { createAgent, requestFailedReason } from '@agent402-dev/pay-mcp/agent';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { policyFromEnv, type PolicyEnv } from '@agent402-dev/pay-mcp/policy';
+import { createAgent, requestFailedReason } from '@bondprobe/pay-mcp/agent';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { policyFromEnv, type PolicyEnv } from '@bondprobe/pay-mcp/policy';
 
 const TRUSTED = Keypair.generate().publicKey.toBase58();
 const HOST = 'api.good.test';

@@ -1,0 +1,20 @@
+{
+  "name": "bondprobe-pay",
+  "displayName": "BondProbe Pay",
+  "description": "Let your agent pay x402 APIs in USDC on Solana (Base optional, off by default) and buy BondProbe Bond jobs from your own wallet, within allowlists and limits you set. With no configuration every payment is refused. Includes the buy-bonded-job skill.",
+  "author": {
+    "name": "BondProbe",
+    "url": "https://github.com/bondprobe"
+  },
+  "homepage": "https://github.com/bondprobe/bondprobe/tree/main/packages/pay-mcp",
+  "repository": "https://github.com/bondprobe/bondprobe",
+  "license": "Apache-2.0",
+  "keywords": [
+    "x402",
+    "solana",
+    "usdc",
+    "payments",
+    "mcp",
+    "agents"
+  ]
+}

@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 const json = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 
 describe.each([
-  ['check-mcp', '@agent402-dev/check-mcp', 'io.github.agent402-dev/a402-check-mcp'],
-  ['pay-mcp', '@agent402-dev/pay-mcp', 'io.github.agent402-dev/a402-pay-mcp'],
-  ['bond-seller-mcp', '@agent402-dev/bond-seller-mcp', 'io.github.agent402-dev/bond-seller-mcp'],
+  ['check-mcp', '@bondprobe/check-mcp', 'io.github.bondprobe/check-mcp'],
+  ['pay-mcp', '@bondprobe/pay-mcp', 'io.github.bondprobe/pay-mcp'],
+  ['bond-seller-mcp', '@bondprobe/bond-seller-mcp', 'io.github.bondprobe/bond-seller-mcp'],
 ])('Registry %s', (dir, npmName, mcpName) => {
   const pkg = json(`../packages/${dir}/package.json`);
   const server = json(`../packages/${dir}/server.json`);
@@ -20,7 +20,7 @@ describe.each([
     expect(server.version).toBe(pkg.version);
     expect(server.packages).toHaveLength(1);
     expect(server.packages[0]).toMatchObject({ registryType: 'npm', identifier: npmName, version: pkg.version, transport: { type: 'stdio' } });
-    expect(server.repository).toMatchObject({ url: 'https://github.com/agent402-dev/agent402-toolkit', source: 'github', subfolder: `packages/${dir}` });
+    expect(server.repository).toMatchObject({ url: 'https://github.com/bondprobe/bondprobe', source: 'github', subfolder: `packages/${dir}` });
   });
   it('description up to 100 chars, no rating or recommendation wording', () => {
     expect(server.description.length).toBeLessThanOrEqual(100);

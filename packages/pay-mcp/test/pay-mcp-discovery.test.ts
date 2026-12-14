@@ -6,10 +6,10 @@ import { Keypair } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
 import { encodePaymentRequiredHeader } from '@x402/core/http';
 import type { PaymentRequirements } from '@x402/core/types';
-import { createAgent } from '@agent402-dev/pay-mcp/agent';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { NETWORKS, policyFromEnv, type PolicyEnv } from '@agent402-dev/pay-mcp/policy';
-import { discoverySummary, DISCOVERY_DESCRIPTION_MAX } from '@agent402-dev/pay-mcp/discovery';
+import { createAgent } from '@bondprobe/pay-mcp/agent';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { NETWORKS, policyFromEnv, type PolicyEnv } from '@bondprobe/pay-mcp/policy';
+import { discoverySummary, DISCOVERY_DESCRIPTION_MAX } from '@bondprobe/pay-mcp/discovery';
 
 const TRUSTED = Keypair.generate().publicKey.toBase58();
 const USDC = '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU';

@@ -11,12 +11,12 @@ export const PREQ_DECIMALS = 6;
 export const PREQ_TOKEN_PROGRAM = TOKEN_2022;
 
 /** Warning printed when A402 (v1) is enabled explicitly */
-export const A402_DEPRECATION_WARNING = 'A402 (v1) is deprecated and no longer supported; use PREQ.';
+export const A402_DEPRECATION_WARNING = 'A402 (v1) is deprecated and no longer supported; pay in USDC.';
 
 /** Error explaining what to fill in when a value is empty */
 export function requirePreqValue(name: 'PREQ_MAINNET_MINT' | 'PREQ_MAINNET_POOL', value: string): string {
   if (!value) {
-    throw new Error(`${name} is not set: PREQ payments cannot be enabled yet. Fill ${name} in @agent402-dev/pay-server src/preq.ts after the PREQ launch (or pass your own asset/pool).`);
+    throw new Error(`${name} is not set: PREQ payments cannot be enabled yet. Fill ${name} in @bondprobe/pay-server src/preq.ts after the PREQ launch (or pass your own asset/pool).`);
   }
   return value;
 }

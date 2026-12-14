@@ -1,7 +1,7 @@
-// @agent402-dev/pay-server rpcChain.loadTx: asks for version-1 transactions (some facilitators settle with them) and drops to 0 on older nodes.
+// @bondprobe/pay-server rpcChain.loadTx: asks for version-1 transactions (some facilitators settle with them) and drops to 0 on older nodes.
 import { describe, expect, it } from 'vitest';
-import { rpcChain } from '@agent402-dev/pay-server';
-import { presentSignatures } from '@agent402-dev/pay-server/x402';
+import { rpcChain } from '@bondprobe/pay-server';
+import { presentSignatures } from '@bondprobe/pay-server/x402';
 import { Keypair } from '@solana/web3.js';
 
 const V1_REFUSED = 'Transaction version (1) is not supported by the requesting client. Please try the request again with the following configuration parameter: "maxSupportedTransactionVersion": 1';

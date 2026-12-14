@@ -1,4 +1,4 @@
-# @agent402-dev/ai-sdk-tools
+# @bondprobe/ai-sdk-tools
 
 A pre-pay check for [AI SDK](https://ai-sdk.dev) agents that call x402 paid APIs.
 
@@ -9,14 +9,14 @@ Use it before any tool that pays, and do not pay when `fixes > 0` or when `fixes
 ## Install
 
 ```sh
-npm install @agent402-dev/ai-sdk-tools ai zod
+npm install @bondprobe/ai-sdk-tools ai zod
 ```
 
 `ai` and `zod` are peer dependencies (`ai` 5 or later, `zod` 3.25 or 4).
 
 ```ts
 import { generateText, isStepCount } from 'ai';
-import { check402Tool } from '@agent402-dev/ai-sdk-tools';
+import { check402Tool } from '@bondprobe/ai-sdk-tools';
 
 const { text } = await generateText({
   model: 'openai/gpt-5-mini',

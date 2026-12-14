@@ -1,13 +1,13 @@
 // 185: fixes from the second external review (Codex Security scans A and B): atomic ledger claim, Base payment checked
 // by the actual transfer, deal admission one at a time, schema checks on own properties and safe integers, quote pinning.
 import { describe, expect, it } from 'vitest';
-import { storageLedger, type LedgerStorage } from '@agent402-dev/pay-server/route';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
-import { ledgerClaim, type LedgerEntry } from '@agent402-dev/pay-server';
-import { rpcEvmChain } from '@agent402-dev/pay-server/evm';
-import { admissionGate, memoryBondStore } from '@agent402-dev/pay-server/bond';
-import { schemaProblems, matchesJobSchema } from '@agent402-dev/bond-client/job-8183-core';
-import { checkJobQuoteV2, JOB_PROTOCOL_V2, JOB_MAX_RESULT_V2, checkDeliveryV2 } from '@agent402-dev/bond-client/job-v2';
+import { storageLedger, type LedgerStorage } from '@bondprobe/pay-server/route';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
+import { ledgerClaim, type LedgerEntry } from '@bondprobe/pay-server';
+import { rpcEvmChain } from '@bondprobe/pay-server/evm';
+import { admissionGate, memoryBondStore } from '@bondprobe/pay-server/bond';
+import { schemaProblems, matchesJobSchema } from '@bondprobe/bond-client/job-8183-core';
+import { checkJobQuoteV2, JOB_PROTOCOL_V2, JOB_MAX_RESULT_V2, checkDeliveryV2 } from '@bondprobe/bond-client/job-v2';
 
 const ASSET = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', FROM = '0x' + '1'.repeat(40), TO = '0x' + '2'.repeat(40), OTHER = '0x' + '3'.repeat(40);
 const NONCE = '0x' + 'ab'.repeat(32);

@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Keypair } from '@solana/web3.js';
 import { encodePaymentRequiredHeader } from '@x402/core/http';
-import { createAgent } from '@agent402-dev/pay-mcp/agent';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { NETWORKS, policyFromEnv } from '@agent402-dev/pay-mcp/policy';
-import { attestationMessage, attestationPolicyFromEnv, checkAttestation, parseAttestation, type AttestationPolicy } from '@agent402-dev/pay-mcp/attestation';
+import { createAgent } from '@bondprobe/pay-mcp/agent';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { NETWORKS, policyFromEnv } from '@bondprobe/pay-mcp/policy';
+import { attestationMessage, attestationPolicyFromEnv, checkAttestation, parseAttestation, type AttestationPolicy } from '@bondprobe/pay-mcp/attestation';
 import { getBase58Decoder } from '@solana/kit';
 
 const NOW = new Date('2026-11-30T00:00:00Z');

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { parseBondClaim, verifyBondClaim, bondPreferPolicy, unbondedNeedsConfirm, SOLANA_MAINNET_CAIP2, BOND_READ_COMMITMENT } from '@agent402-dev/pay-mcp/bond-402';
-import { bondExtension } from '@agent402-dev/pay-server/bond-ext';
+import { parseBondClaim, verifyBondClaim, bondPreferPolicy, unbondedNeedsConfirm, SOLANA_MAINNET_CAIP2, BOND_READ_COMMITMENT } from '@bondprobe/pay-mcp/bond-402';
+import { bondExtension } from '@bondprobe/pay-server/bond-ext';
 
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const PROGRAM = 'Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev';
@@ -117,9 +117,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Keypair } from '@solana/web3.js';
 import { encodePaymentRequiredHeader } from '@x402/core/http';
-import { createAgent } from '@agent402-dev/pay-mcp/agent';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { NETWORKS, policyFromEnv } from '@agent402-dev/pay-mcp/policy';
+import { createAgent } from '@bondprobe/pay-mcp/agent';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { NETWORKS, policyFromEnv } from '@bondprobe/pay-mcp/policy';
 
 const DUSDC = '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU';
 const PAYTO = Keypair.generate().publicKey.toBase58();

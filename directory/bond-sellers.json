@@ -5,12 +5,12 @@
     {
       "url": "https://agent402-wallet-csv.agent402-ebc.workers.dev",
       "listedAt": "2026-11-23",
-      "operator": "Agent402 toolkit developer"
+      "operator": "BondProbe toolkit developer"
     },
     {
       "url": "https://agent402-tx-receipts.agent402-ebc.workers.dev",
       "listedAt": "2026-11-23",
-      "operator": "Agent402 toolkit developer"
+      "operator": "BondProbe toolkit developer"
     }
   ]
 }

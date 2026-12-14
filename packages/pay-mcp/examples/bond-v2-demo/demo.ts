@@ -1,5 +1,5 @@
-// Agent402 Bond v2 demo on a local mainnet fork (Surfpool). No real funds, nothing is sent to mainnet.
-// An agent buys a job through the real @agent402-dev/pay-mcp tools; the demo seller (run by this script) does not
+// BondProbe Bond v2 demo on a local mainnet fork (Surfpool). No real funds, nothing is sent to mainnet.
+// An agent buys a job through the real @bondprobe/pay-mcp tools; the demo seller (run by this script) does not
 // deliver; after deliver_by + grace the buyer's own tool settles on chain and gets its deposit plus the seller bond back,
 // with no human step after the purchase. Then the normal path for comparison: delivered, verified, accepted, paid.
 //
@@ -21,16 +21,16 @@ import nacl from 'tweetnacl';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import * as v2 from '@agent402-dev/bond-client/v2';
-import * as job from '@agent402-dev/bond-client/job-v2';
-import { rpcClock } from '@agent402-dev/pay-mcp/bond';
-import { bondPolicyFromEnv, bondRpc } from '@agent402-dev/pay-mcp/bond-sign';
-import { bondV2PolicyFromEnv, resolveV2Program } from '@agent402-dev/pay-mcp/bond-v2';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { rpcAccounts } from '@agent402-dev/pay-mcp/locks';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
-import { createPayServer } from '@agent402-dev/pay-mcp/tools';
-import { loadWallet } from '@agent402-dev/pay-mcp/wallet';
+import * as v2 from '@bondprobe/bond-client/v2';
+import * as job from '@bondprobe/bond-client/job-v2';
+import { rpcClock } from '@bondprobe/pay-mcp/bond';
+import { bondPolicyFromEnv, bondRpc } from '@bondprobe/pay-mcp/bond-sign';
+import { bondV2PolicyFromEnv, resolveV2Program } from '@bondprobe/pay-mcp/bond-v2';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { rpcAccounts } from '@bondprobe/pay-mcp/locks';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
+import { createPayServer } from '@bondprobe/pay-mcp/tools';
+import { loadWallet } from '@bondprobe/pay-mcp/wallet';
 
 const RPC = process.env.BOND_RPC ?? 'http://127.0.0.1:8899';
 if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(RPC).hostname)) throw new Error('local Surfpool only (BOND_RPC must be on this machine)');
@@ -102,7 +102,7 @@ const quote: job.JobQuoteV2 = {
   protocol: job.JOB_PROTOCOL_V2, program: PROGRAM.toBase58(), seller: seller.publicKey.toBase58(), sellerPayout: sAta.toBase58(), mint: USDC.toBase58(),
   tokenProgram: TOKEN_PROGRAM_ID.toBase58(), price: String(TERMS.price), sellerBond: String(TERMS.sellerBond), buyerDeposit: String(TERMS.buyerDeposit),
   deliverSeconds: String(TERMS.deliverSeconds), grace: String(TERMS.grace), reviewWindow: String(TERMS.reviewWindow), sellerShareBps: 0, arbiter: null, arbiterWindow: '0',
-  description: 'Agent402 demo seller: echo the input in upper case.',
+  description: 'BondProbe demo seller: echo the input in upper case.',
 };
 interface Job { input: string; jobHash: Uint8Array; nonce: bigint; marked?: { result: string; outputHash: Uint8Array; sig: string } }
 const jobs = new Map<string, Job>();
@@ -181,7 +181,7 @@ try {
   if (SERVE) {
     const server = [new URL('../../src/server.ts', import.meta.url), new URL('../../packages/pay-mcp/src/server.ts', import.meta.url)].map((u) => fileURLToPath(u)).find((f) => existsSync(f));
     if (!server) throw new Error('pay-mcp src/server.ts not found next to this example');
-    const config = { mcpServers: { 'agent402-pay': { command: 'npx', args: ['tsx', server], env: { ...env, X402_KEYPAIR_PATH: keyPath, X402_RPC_URL: RPC, X402_HISTORY_PATH: join(dir, 'history.jsonl') } } } };
+    const config = { mcpServers: { 'bondprobe-pay': { command: 'npx', args: ['tsx', server], env: { ...env, X402_KEYPAIR_PATH: keyPath, X402_RPC_URL: RPC, X402_HISTORY_PATH: join(dir, 'history.jsonl') } } } };
     const configPath = join(dir, 'mcp-config.json');
     writeFileSync(configPath, JSON.stringify(config, null, 2));
     console.log(`\n== serving (local fork only; Ctrl+C or POST ${BASE}/stop removes the throwaway key and stops the demo seller)`);
@@ -236,7 +236,7 @@ try {
   async function nodeliverOpen() {
     const before = await balances('before');
     silentNext = true;
-    const s = await call('bond_v2_start', { url: BASE, input: 'Agent402 demo: not delivered' });
+    const s = await call('bond_v2_start', { url: BASE, input: 'BondProbe demo: not delivered' });
     check(s.result === 'opened', `deal opened (${s.reasons ?? ''})`);
     if (s.result !== 'opened') return null;
     console.log(`     deal ${s.deal} open: ${tx(s.transaction)}`);
@@ -270,12 +270,12 @@ try {
 
   async function accept() {
     const before = await balances('before');
-    const s = await call('bond_v2_start', { url: BASE, input: 'Agent402 demo: delivered' });
+    const s = await call('bond_v2_start', { url: BASE, input: 'BondProbe demo: delivered' });
     check(s.result === 'opened', `deal opened (${s.reasons ?? ''})`);
     if (s.result !== 'opened') return;
     console.log(`     deal ${s.deal} open: ${tx(s.transaction)}`);
     const r = await call('bond_v2_result', { url: BASE, deal: s.deal });
-    check(r.result === 'verified' && r.work === 'AGENT402 DEMO: DELIVERED', `result verified against the on-chain output hash (${r.reasons ?? ''})`);
+    check(r.result === 'verified' && r.work === 'BONDPROBE DEMO: DELIVERED', `result verified against the on-chain output hash (${r.reasons ?? ''})`);
     const a = await call('bond_v2_accept', { url: BASE, deal: s.deal });
     check(a.result === 'accepted', `accepted, balance paid (${a.reasons ?? ''})`);
     if (a.transaction) console.log(`     accept: ${tx(a.transaction)}`);

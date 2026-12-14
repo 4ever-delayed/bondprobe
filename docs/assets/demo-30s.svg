@@ -7,7 +7,7 @@
 <text class="l1" x="20" y="76" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" fill="#e5e7eb" xml:space="preserve">paidRouteHandler({ path: &#x27;/x402/words&#x27;, priceUsd: 0.001 }, { base: { payTo: &#x27;0x1e8D…3975&#x27; } })</text>
 <text class="l2" x="20" y="98" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" fill="#e5e7eb" xml:space="preserve"></text>
 <text class="l3" x="20" y="120" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" fill="#93c5fd" xml:space="preserve"># 2. Seller: read your own 402 the way a buyer does (no wallet)</text>
-<text class="l4" x="20" y="142" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" fill="#e5e7eb" xml:space="preserve">$ npx -y @agent402-dev/pay-server check http://127.0.0.1/x402/words?text=hello</text>
+<text class="l4" x="20" y="142" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" fill="#e5e7eb" xml:space="preserve">$ npx -y @bondprobe/pay-server check http://127.0.0.1/x402/words?text=hello</text>
 <text class="l5" x="20" y="164" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" fill="#86efac" xml:space="preserve">  ok    PAYMENT-REQUIRED header decodes.</text>
 <text class="l6" x="20" y="186" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" fill="#86efac" xml:space="preserve">  ok    accepts[0]: Base Sepolia, 0.001 USDC (amount &quot;1000&quot;).</text>
 <text class="l7" x="20" y="208" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" fill="#9ca3af" xml:space="preserve">  note  No extensions.bazaar: discovery catalogs cannot show an input example (optional).</text>

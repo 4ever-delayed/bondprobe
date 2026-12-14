@@ -4,11 +4,11 @@ import { decodePaymentRequiredHeader } from '@x402/core/http';
 import type { FacilitatorClient } from '@x402/core/server';
 import type { SupportedResponse } from '@x402/core/types';
 import { Keypair } from '@solana/web3.js';
-import { createPaymentGate, SOLANA_DEVNET, type GateConfig } from '@agent402-dev/pay-server';
-import { clearSupportedCache } from '@agent402-dev/pay-server/x402';
-import { ataOf, SPL_TOKEN, type ChainReader } from '@agent402-dev/pay-server/chain';
-import { bazaarDeclaration, type DiscoveryConfig } from '@agent402-dev/pay-server/discovery';
-import { bondExtension, BOND_V2_PROGRAM_MAINNET, type BondExtensionConfig } from '@agent402-dev/pay-server/bond-ext';
+import { createPaymentGate, SOLANA_DEVNET, type GateConfig } from '@bondprobe/pay-server';
+import { clearSupportedCache } from '@bondprobe/pay-server/x402';
+import { ataOf, SPL_TOKEN, type ChainReader } from '@bondprobe/pay-server/chain';
+import { bazaarDeclaration, type DiscoveryConfig } from '@bondprobe/pay-server/discovery';
+import { bondExtension, BOND_V2_PROGRAM_MAINNET, type BondExtensionConfig } from '@bondprobe/pay-server/bond-ext';
 
 const PAY_TO = Keypair.generate().publicKey.toBase58();
 const FEE = Keypair.generate().publicKey.toBase58();

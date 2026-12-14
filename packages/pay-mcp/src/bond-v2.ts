@@ -1,4 +1,4 @@
-// Agent402 Bond v2, buyer side, with the Job Protocol v2: quote → start (open) → result (fetch + verify) → accept, and settle.
+// BondProbe Bond v2, buyer side, with the Job Protocol v2: quote → start (open) → result (fetch + verify) → accept, and settle.
 // Nothing from the seller is trusted: the job hash is recomputed from this wallet's own input, the open instruction is rebuilt
 // and compared byte for byte, and accept runs only when the result, its hash on chain and the seller's signature all agree.
 // Uses the deployed program (BOND_V2_PROGRAM); a local test fork (RPC on 127.0.0.1/localhost) may set X402_BOND_V2_PROGRAM instead.
@@ -6,7 +6,7 @@ import { getPublicKeyFromAddress, verifySignature, type Address, type SignatureB
 import {
   checkDeliveryV2, checkJobQuoteV2, checkJobTermsV2, deliverMessageV2, fromHex, JOB_MAX_INPUT_V2, jobHashV2, type JobDeliveryV2,
   type JobOpenV2, type JobQuoteV2, termsMatchQuoteV2, toBase64, toHex,
-} from '@agent402-dev/bond-client/job-v2';
+} from '@bondprobe/bond-client/job-v2';
 import { askHuman, balanceFitsDaily, bondAsset, type BondAsset, type BondSignDeps, dailyCheck, fmt, onChainFailure, priceCapCheck, record } from './bond-sign.js';
 import { assemble, ataOf, compileMessage, createAtaIdempotentIx, type Ix, parseTx, txId } from './bond-tx.js';
 import {
@@ -76,7 +76,7 @@ const hours = (s: string | bigint) => `${Number(s) / 3600} h`;
 /** Wallet rules for a v2 quote (no signing). */
 export function evaluateV2(d: BondV2Deps, q: JobQuoteV2): string[] {
   const out: string[] = [];
-  if (q.program !== d.v2Program) out.push('not the Agent402 Bond v2 program');
+  if (q.program !== d.v2Program) out.push('not the BondProbe Bond v2 program');
   const ba = bondAsset(d.policy, d.bond, q.mint);
   if ('refused' in ba) return [...out, ...ba.refused];
   const a = ba.asset;
@@ -218,7 +218,7 @@ export async function bondV2Start(d: BondV2Deps, url: string, input: string) {
   const ifNot = t.sellerShareBps > 0 ? `If you do not accept, the seller keeps ${t.sellerShareBps / 100}% of your deposit.` : 'If you do not accept, each side gets its own money back.';
   // Everything that decides who gets what, as the seller quoted it now (the quote is fetched again here, so a change since
   // bond_v2_quote shows up in this text before anything is signed).
-  const summary = `Open an Agent402 Bond v2 deal with seller ${quote.seller}${quote.description ? ` for "${quote.description.slice(0, 200)}"` : ''}: price ${show(a, t.price)}, your deposit ${show(a, t.buyerDeposit)} now, balance ${show(a, t.price - t.buyerDeposit)} only when you accept the work. Seller bond ${show(a, t.sellerBond)}. Delivery by ${new Date(Number(deliverBy) * 1000).toISOString()}, then ${hours(t.grace)} grace; after delivery you have ${hours(t.reviewWindow)} to review. ${ifNot}${t.arbiter ? ` Arbiter: ${t.arbiter}, who may split the locked funds within ${hours(t.arbiterWindow)} after the review window.` : ''} Seller payout account: ${quote.sellerPayout}. At the latest, the locked funds can be settled after ${lockedUntil}.`;
+  const summary = `Open a BondProbe Bond v2 deal with seller ${quote.seller}${quote.description ? ` for "${quote.description.slice(0, 200)}"` : ''}: price ${show(a, t.price)}, your deposit ${show(a, t.buyerDeposit)} now, balance ${show(a, t.price - t.buyerDeposit)} only when you accept the work. Seller bond ${show(a, t.sellerBond)}. Delivery by ${new Date(Number(deliverBy) * 1000).toISOString()}, then ${hours(t.grace)} grace; after delivery you have ${hours(t.reviewWindow)} to review. ${ifNot}${t.arbiter ? ` Arbiter: ${t.arbiter}, who may split the locked funds within ${hours(t.arbiterWindow)} after the review window.` : ''} Seller payout account: ${quote.sellerPayout}. At the latest, the locked funds can be settled after ${lockedUntil}.`;
   const h = await askHuman(d, a, t.price, summary);
   if (h) { record(d, 'v2-open', deal, { amount: t.buyerDeposit.toString(), payTo: quote.seller, result: h.result === 'declined_by_user' ? 'declined_by_user' : 'confirmation_required' }, a.mint); return { ...h, deal }; }
   const sig = await d.signer.signBytes(p.message);
@@ -258,7 +258,7 @@ async function fetchVerified(d: BondV2Deps, url: string, deal: string) {
   const dc = domainCheck(d.policy, url);
   if (!dc.ok) return { kind: 'refused' as const, reasons: [`domain not allowed: ${dc.reason} (X402_ALLOWED_DOMAINS)`] };
   const st = await readDeal(d, deal);
-  if (!st) return { kind: 'refused' as const, reasons: ['not an Agent402 Bond v2 deal (or already closed)'] };
+  if (!st) return { kind: 'refused' as const, reasons: ['not a BondProbe Bond v2 deal (or already closed)'] };
   if (st.buyer !== d.signer!.address) return { kind: 'refused' as const, reasons: ['this wallet is not the buyer of this deal'] };
   const q = await fetchQuote(d, url);
   if ('refused' in q) return { kind: 'refused' as const, reasons: q.refused };
@@ -323,7 +323,7 @@ export async function bondV2Accept(d: BondV2Deps, url: string, deal: string) {
   const reasons = dailyCheck(d, a, balance, st.seller);
   if (reasons.length) { record(d, 'v2-accept', deal, { amount: balance.toString(), payTo: st.seller, reasons }, a.mint); return refused(reasons); }
   // The confirmation threshold is compared with the full price: accepting releases the balance and the locked deposit to the seller
-  const h = await askHuman(d, a, st.price, `Accept the work for Agent402 Bond v2 deal ${deal} and pay the balance ${show(a, balance)} to seller ${st.seller}. The seller also gets its bond back and your deposit ${show(a, st.buyerDeposit)}.`);
+  const h = await askHuman(d, a, st.price, `Accept the work for BondProbe Bond v2 deal ${deal} and pay the balance ${show(a, balance)} to seller ${st.seller}. The seller also gets its bond back and your deposit ${show(a, st.buyerDeposit)}.`);
   if (h) return { ...h, deal };
   const ref: DealRefV2 = { program: d.v2Program, seller: st.seller, buyer: st.buyer, nonce: st.nonce, mint: a.mint, tokenProgram: a.tokenProgram };
   const ix = await acceptIxV2(ref, await ataOf(st.buyer, a.mint, a.tokenProgram), st.sellerPayout);
@@ -359,7 +359,7 @@ const settleMayLand = 'This settlement may still land. Check the deal with bond_
 export async function bondV2Settle(d: BondV2Deps, deal: string) {
   if (!d.signer) return refused(['no wallet configured (X402_KEYPAIR_PATH)']);
   const st = await readDeal(d, deal);
-  if (!st) return refused(['not an Agent402 Bond v2 deal (or already closed)']);
+  if (!st) return refused(['not a BondProbe Bond v2 deal (or already closed)']);
   // Only deals this wallet is a party to: this wallet pays the network fees, so it must not settle other people's deals
   if (st.buyer !== d.signer.address && st.seller !== d.signer.address) return refused(['this wallet is not the buyer or the seller of this deal; settle it from a party\'s wallet']);
   const ba = bondAsset(d.policy, d.bond, st.mint);

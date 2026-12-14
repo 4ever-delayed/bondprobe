@@ -2,7 +2,7 @@
 // Same USD price as USDC. The PREQ amount comes from pay-server's daily rate: the median of the previous UTC day's hourly samples
 // (the cron records one sample per hour in the Durable Object). While that rate is unavailable, or when your seller wallet has no
 // PREQ token account, the 402 lists PREQ under `notOffered` and offers USDC only. No payment rule or limit changes.
-import { createRateBook, PREQ_MAINNET, type AccountFetcher, type DailyRate, type GateConfig, type PriceSample, type RateBook } from '@agent402-dev/pay-server';
+import { createRateBook, PREQ_MAINNET, type AccountFetcher, type DailyRate, type GateConfig, type PriceSample, type RateBook } from '@bondprobe/pay-server';
 
 export interface PreqEnv {
   X402_PREQ?: string;

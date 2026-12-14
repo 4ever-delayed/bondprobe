@@ -1,4 +1,4 @@
-// Agent402 bond: one-time setup after `solana program deploy`.
+// BondProbe bond: one-time setup after `solana program deploy`.
 //  1) checks the program is deployed at the expected id
 //  2) creates the config account (the admin is fixed in each build)
 //  3) creates the per-mint counters: devnet = Circle devnet USDC + wSOL,

@@ -1,6 +1,6 @@
 // Usage: npm run check -- <mint address>
 import 'dotenv/config';
-import { checkSummary, makeConnection, rpcFetcher } from '@agent402-dev/check-engine/index';
+import { checkSummary, makeConnection, rpcFetcher } from '@bondprobe/check-engine/index';
 
 const mint = process.argv[2];
 if (!mint) {

@@ -1,9 +1,9 @@
-// Agent402 Bond signing tools for a buyer agent: open (sign the seller's open transaction), confirm + pay, settle + claims.
+// BondProbe Bond signing tools for a buyer agent: open (sign the seller's open transaction), confirm + pay, settle + claims.
 // Every rule is checked before signing. Defaults refuse everything: no sellers allowed and no per-deal cap until the user sets them.
 // Bond outflows (deposit, balance) count toward the wallet's daily caps and daily payment count, like x402 payments.
 // Assets: USDC by default; PREQ (Token-2022) only when enabled like PREQ x402 payments, with its own per-deal cap.
 import { getPublicKeyFromAddress, verifySignature, type Address, type SignatureBytes } from '@solana/kit';
-import { buyerDeadline, settlePreview } from '@agent402-dev/bond-client/rules';
+import { buyerDeadline, settlePreview } from '@bondprobe/bond-client/rules';
 import { BOND_PROGRAM, type BondStatusDeps, decodeDealAccount } from './bond.js';
 import {
   assemble, compileMessage, confirmIx, dealPda, decodeOpenData, type DealKeys, type Ix, openIx, parseTx, payIx, settleAndClaimIxs,
@@ -171,12 +171,12 @@ export async function bondOpen(d: BondSignDeps, txBase64: string) {
   let p: ReturnType<typeof parseTx>;
   try { bytes = Uint8Array.from(Buffer.from(txBase64, 'base64')); p = parseTx(bytes); } catch (e) { return { result: 'refused' as const, reasons: [`not a valid legacy transaction: ${(e as Error).message}`] }; }
 
-  // Shape: exactly one Agent402 Bond `open`, two signers (seller pays fees and rent, this wallet), nothing else.
+  // Shape: exactly one BondProbe Bond `open`, two signers (seller pays fees and rent, this wallet), nothing else.
   const reasons: string[] = [];
   if (p.instructions.length !== 1) reasons.push(`expected exactly 1 instruction, got ${p.instructions.length}`);
   const ixIn = p.instructions[0];
   const decoded = ixIn && ixIn.programId === BOND_PROGRAM ? decodeOpenData(ixIn.data) : null;
-  if (!decoded) reasons.push('the instruction is not an Agent402 Bond open');
+  if (!decoded) reasons.push('the instruction is not a BondProbe Bond open');
   if (p.header.numRequiredSignatures !== 2) reasons.push('expected exactly 2 signers (seller and buyer)');
   if (reasons.length) { record(d, 'open', '-', { reasons }); return { result: 'refused' as const, reasons }; }
   const seller = p.keys[0];
@@ -213,7 +213,7 @@ export async function bondOpen(d: BondSignDeps, txBase64: string) {
   reasons.push(...dailyCheck(d, asset, t.buyerDeposit, seller));
   if (reasons.length) { record(d, 'open', deal, { amount: t.buyerDeposit.toString(), payTo: seller, reasons }, asset.mint); return { result: 'refused' as const, deal, reasons }; }
 
-  const summary = `Open an Agent402 Bond deal with seller ${seller}: price ${fmt(asset, t.price)}, your deposit ${fmt(asset, t.buyerDeposit)} now, balance ${fmt(asset, t.price - t.buyerDeposit)} after you confirm receipt. Seller bond ${fmt(asset, t.sellerBond)}. Delivery by ${new Date(Number(t.deliverBy) * 1000).toISOString()}.`;
+  const summary = `Open a BondProbe Bond deal with seller ${seller}: price ${fmt(asset, t.price)}, your deposit ${fmt(asset, t.buyerDeposit)} now, balance ${fmt(asset, t.price - t.buyerDeposit)} after you confirm receipt. Seller bond ${fmt(asset, t.sellerBond)}. Delivery by ${new Date(Number(t.deliverBy) * 1000).toISOString()}.`;
   const h = await askHuman(d, asset, t.price, summary);
   if (h) { record(d, 'open', deal, { amount: t.buyerDeposit.toString(), payTo: seller, result: h.result === 'declined_by_user' ? 'declined_by_user' : 'confirmation_required' }, asset.mint); return { ...h, deal }; }
 
@@ -257,7 +257,7 @@ async function signAndSend(d: BondSignDeps, ixs: Ix[]) {
 export async function bondConfirmAndPay(d: BondSignDeps, deal: string) {
   if (!d.signer) return { result: 'refused' as const, reasons: ['no wallet configured (X402_KEYPAIR_PATH)'] };
   const a = await readDeal(d, deal);
-  if (!a) return { result: 'refused' as const, reasons: ['not an open Agent402 Bond deal'] };
+  if (!a) return { result: 'refused' as const, reasons: ['not an open BondProbe Bond deal'] };
   const reasons: string[] = [];
   const now = await d.clock();
   if (a.buyer !== d.signer.address) reasons.push('this wallet is not the buyer of this deal');
@@ -276,7 +276,7 @@ export async function bondConfirmAndPay(d: BondSignDeps, deal: string) {
 
   // Confirming transfers the whole price to the seller (the locked deposit and the balance), so the threshold is the price.
   const h = await askHuman(d, asset, a.terms.price,
-    `Confirm receipt for Agent402 Bond deal ${deal}: this pays the balance ${fmt(asset, balance)} now and releases your locked deposit ${fmt(asset, a.terms.buyerDeposit)} to seller ${a.seller} (total ${fmt(asset, a.terms.price)}). Only confirm if you received what was agreed: the program does not judge quality.`);
+    `Confirm receipt for BondProbe Bond deal ${deal}: this pays the balance ${fmt(asset, balance)} now and releases your locked deposit ${fmt(asset, a.terms.buyerDeposit)} to seller ${a.seller} (total ${fmt(asset, a.terms.price)}). Only confirm if you received what was agreed: the program does not judge quality.`);
   if (h) { record(d, 'confirm_and_pay', deal, { amount: balance.toString(), payTo: a.seller, result: h.result === 'declined_by_user' ? 'declined_by_user' : 'confirmation_required' }, asset.mint); return { ...h, deal }; }
 
   const keys: DealKeys = { seller: a.seller, buyer: a.buyer, mint: a.mint, tokenProgram: asset.tokenProgram, nonce: a.nonce };
@@ -300,7 +300,7 @@ export async function bondConfirmAndPay(d: BondSignDeps, deal: string) {
 export async function bondSettle(d: BondSignDeps, deal: string) {
   if (!d.signer) return { result: 'refused' as const, reasons: ['no wallet configured (X402_KEYPAIR_PATH)'] };
   const a = await readDeal(d, deal);
-  if (!a) return { result: 'refused' as const, reasons: ['not an open Agent402 Bond deal (already closed?)'] };
+  if (!a) return { result: 'refused' as const, reasons: ['not an open BondProbe Bond deal (already closed?)'] };
   const me = d.signer.address;
   if (me !== a.buyer && me !== a.seller) return { result: 'refused' as const, deal, reasons: ['this wallet is neither buyer nor seller of this deal'] };
   // Settling moves no tokens out of this wallet; PREQ settles need only the PREQ mint to be known (not the PREQ caps).

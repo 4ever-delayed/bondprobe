@@ -4,14 +4,14 @@
 import { Keypair, PublicKey, Transaction } from '@solana/web3.js';
 import { createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { describe, expect, it } from 'vitest';
-import * as client from '@agent402-dev/bond-client/v2';
-import { createAtaIdempotentIx } from '@agent402-dev/pay-mcp/bond-tx';
-import { bondV2Quote, type BondV2Deps } from '@agent402-dev/pay-mcp/bond-v2';
-import { bondPolicyFromEnv } from '@agent402-dev/pay-mcp/bond-sign';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
-import { JOB_PROTOCOL_V2 } from '@agent402-dev/bond-client/job-v2';
-import { createBondSellerV2 } from '@agent402-dev/pay-server/bond-v2';
-import { memoryBondStore } from '@agent402-dev/pay-server/bond';
+import * as client from '@bondprobe/bond-client/v2';
+import { createAtaIdempotentIx } from '@bondprobe/pay-mcp/bond-tx';
+import { bondV2Quote, type BondV2Deps } from '@bondprobe/pay-mcp/bond-v2';
+import { bondPolicyFromEnv } from '@bondprobe/pay-mcp/bond-sign';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
+import { JOB_PROTOCOL_V2 } from '@bondprobe/bond-client/job-v2';
+import { createBondSellerV2 } from '@bondprobe/pay-server/bond-v2';
+import { memoryBondStore } from '@bondprobe/pay-server/bond';
 
 const key = () => Keypair.generate().publicKey;
 const USDC = new PublicKey('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');

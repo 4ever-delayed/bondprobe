@@ -113,7 +113,7 @@ export interface WaitToolDeps {
 export function registerBondV2WaitTask(server: McpServer, url: z.ZodTypeAny, deal: z.ZodTypeAny, d: WaitToolDeps) {
   const canMark = markPlainCalls(server);
   return server.experimental.tasks.registerToolTask('bond_v2_wait_result', {
-    description: 'Agent402 Bond v2, buyer side, read-only. Same checks as bond_v2_result, repeated in the background until the delivery is final ("verified", "failed", "not_verified", "not_delivered" or "refused") or the wait ends (at most 60 minutes). Runs as an MCP task when the client asks for one (default wait 30 minutes); otherwise it is a plain call that answers within 50 seconds by default, because many clients stop plain calls after about 60 seconds, and you call it again if the result is still not final. Never pays and changes nothing on chain: accepting is still a separate bond_v2_accept call with its own checks and human confirmation.',
+    description: 'BondProbe Bond v2, buyer side, read-only. Same checks as bond_v2_result, repeated in the background until the delivery is final ("verified", "failed", "not_verified", "not_delivered" or "refused") or the wait ends (at most 60 minutes). Runs as an MCP task when the client asks for one (default wait 30 minutes); otherwise it is a plain call that answers within 50 seconds by default, because many clients stop plain calls after about 60 seconds, and you call it again if the result is still not final. Never pays and changes nothing on chain: accepting is still a separate bond_v2_accept call with its own checks and human confirmation.',
     inputSchema: {
       url, deal,
       intervalSeconds: z.number().int().min(5).max(300).optional().describe('Seconds between checks (5..300, default 30 as a task, 10 as a plain call).'),

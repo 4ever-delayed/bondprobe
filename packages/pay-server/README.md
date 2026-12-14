@@ -1,9 +1,10 @@
-# @agent402-dev/pay-server
+# @bondprobe/pay-server
 
 Server helpers for [x402](https://github.com/coinbase/x402) payments that accept **USDC on Solana and Base** and, optionally on Solana, **PREQ** (a Token-2022 token) through standard x402 facilitators. Base is off unless you turn it on ([below](#accept-usdc-on-base-optional)).
 
-Part of the [Agent402 toolkit](https://github.com/agent402-dev/agent402-toolkit) (Solana and Base).
-Not related to `agent402.tools`, `@agents402` or other similarly named sites, accounts or projects, including projects named "a402" on other chains.
+Part of the [BondProbe toolkit](https://github.com/bondprobe/bondprobe) (Solana and Base).
+Agent402 is now BondProbe: same maintainers, same Solana program addresses ([migration guide](https://github.com/bondprobe/bondprobe/blob/main/MIGRATING.md)).
+BondProbe is an independent open-source project, not affiliated with `agent402.tools`, Havok Holdings LLC, `@agents402` or other similarly named projects.
 
 > This package moves no funds itself and gives no opinion on any token. Rates and amounts are facts computed from public on-chain data, not investment advice.
 
@@ -35,7 +36,7 @@ When PREQ is not offered, the 402 response lists it under `notOffered` with the 
 
 **Units.** As in every x402 requirement, `amount` is in the token's smallest unit. USDC and PREQ both have 6 decimals: 1 USDC = 1,000,000 smallest units, 1 PREQ = 1,000,000 smallest units. For example, a PREQ `amount` of `140000000000` is 140,000 PREQ. The PREQ amount is `priceUsd ÷ (PREQ rate in USD)`, rounded up to the smallest unit: the same USD price as USDC. (`discountPercent` exists as an optional setting and defaults to 0.)
 
-**A402 (v1).** A402 is deprecated and is not part of any default. `A402_MAINNET` and `config.a402` remain only for existing setups; passing `config.a402` prints the warning "A402 (v1) is deprecated and no longer supported; use PREQ.". Nothing is paid in A402 unless you configure it explicitly.
+**A402 (v1).** A402 is deprecated and is not part of any default. `A402_MAINNET` and `config.a402` remain only for existing setups; passing `config.a402` prints the warning "A402 (v1) is deprecated and no longer supported; pay in USDC.". Nothing is paid in A402 unless you configure it explicitly.
 
 ## Facilitators (facts as checked on Solana mainnet, 2026-11-19)
 | Facilitator | USDC `exact` | A402 (v1, deprecated; Token-2022) `exact` |
@@ -49,14 +50,14 @@ PREQ has not been checked on a hosted facilitator yet. On 2026-11-22 a PREQ paym
 
 ## Install
 ```bash
-npm install @agent402-dev/pay-server
+npm install @bondprobe/pay-server
 ```
 Node 20+ or Cloudflare Workers (`nodejs_compat`). ESM only.
 
 ## Usage
 ```ts
 import { createPaymentGate, rpcChain, KNOWN_FACILITATORS, SOLANA_MAINNET, USDC_MAINNET, PREQ_MAINNET,
-  createRateBook, memoryRateStore } from '@agent402-dev/pay-server';
+  createRateBook, memoryRateStore } from '@bondprobe/pay-server';
 
 const rates = createRateBook({ store: memoryRateStore(), fetcher: rpcChain(RPC_URL).accounts }); // PREQ pool from src/preq.ts
 const gate = createPaymentGate({
@@ -74,14 +75,14 @@ export default {
 };
 // call rates.record() hourly (cron) to collect samples
 ```
-Rate stores: `memoryRateStore()` (default, tests), `fileRateStore(path)` from `@agent402-dev/pay-server/rates-file` (Node), or your own `RateStore` (for example a Cloudflare Durable Object; see the [Workers example](https://github.com/agent402-dev/agent402-toolkit/tree/main/packages/pay-server/examples/cloudflare-worker)). A Node example is in [`examples/node-server`](https://github.com/agent402-dev/agent402-toolkit/tree/main/packages/pay-server/examples/node-server).
+Rate stores: `memoryRateStore()` (default, tests), `fileRateStore(path)` from `@bondprobe/pay-server/rates-file` (Node), or your own `RateStore` (for example a Cloudflare Durable Object; see the [Workers example](https://github.com/bondprobe/bondprobe/tree/main/packages/pay-server/examples/cloudflare-worker)). A Node example is in [`examples/node-server`](https://github.com/bondprobe/bondprobe/tree/main/packages/pay-server/examples/node-server).
 
 ## Check your own 402 without a wallet
 Quick check from the command line (pay-server 0.9.0 or later). It sends one request to your paid URL without any payment header and prints one line per finding: `fix` (some or all buyers' agents may not pay as listed), `note`, or `ok`. Nothing is signed or paid and no key is read.
 
 ```sh
-npx -y @agent402-dev/pay-server check https://your-endpoint.example.com/paid
-npx -y @agent402-dev/pay-server check https://your-endpoint.example.com/paid --post '{"q":"example"}'
+npx -y @bondprobe/pay-server check https://your-endpoint.example.com/paid
+npx -y @bondprobe/pay-server check https://your-endpoint.example.com/paid --post '{"q":"example"}'
 ```
 
 Add `--json` (pay-server 0.10.0 or later) to get the same findings as JSON, for a script or a CI step after each deploy; the exit code is the same.
@@ -90,13 +91,13 @@ For example, as a GitHub Actions step after your deploy step (the job fails when
 
 ```yaml
 - name: Check the 402 after deploy
-  run: npx -y @agent402-dev/pay-server@^0.10.0 check https://your-endpoint.example.com/paid --json
+  run: npx -y @bondprobe/pay-server@^0.10.0 check https://your-endpoint.example.com/paid --json
 ```
 
 Add `--discovery` to also read `/openapi.json` and `/.well-known/x402` on the same origin, the two documents discovery tools such as [x402scan](https://github.com/Merit-Systems/x402scan/blob/main/docs/DISCOVERY.md) read before probing the 402: an `x-payment-info` (protocols, USD price) and a `402` response on each paid operation, `version: 1` and full https resource URLs. Two more GET requests, still no payment header; a missing document is a `note`, a malformed one is a `fix`. When the 402's `extensions.bazaar` `info.input` is a GET with query parameters, that GET is sent once too (no payment header); a `note` `bazaar_input_not_402` means the example input catalogs send does not reach your 402.
 
 ```sh
-npx -y @agent402-dev/pay-server check https://your-endpoint.example.com/paid --discovery
+npx -y @bondprobe/pay-server check https://your-endpoint.example.com/paid --discovery
 ```
 
 A route that answers with a $0 option and a `sign-in-with-x` challenge (a free route behind a wallet sign-in) is reported as a `note` (`amount_zero_siwx`), not a `fix` (pay-server 0.11.0 or later). Buyers that only pay, such as pay-mcp, stop there; list a paid route if you want them to reach it.
@@ -104,13 +105,13 @@ A route that answers with a $0 option and a `sign-in-with-x` challenge (a free r
 It checks the `PAYMENT-REQUIRED` header (x402 v2), each option (scheme, CAIP-2 network, USDC on Solana or Base, `amount` in the smallest unit, `payTo` format, Solana `extra.feePayer`, a Solana option whose `extra.transactionVersions` includes 1 (a `note`: settlements can be version-1 transactions, so code that reads them must ask for `maxSupportedTransactionVersion: 1`), Base `extra.name`/`extra.version`, a Base option that asks for Permit2 only), `resource.url` (full https URL on your host), the description length, the header size (a `note` above 8,000 bytes, since Python aiohttp refuses a header line over 8,190 bytes by default; a `fix` when the response headers pass the 16 KB that Node.js fetch accepts), and discovery metadata. Exit code 1 means something to fix.
 
 To see the full buyer view, including the buyer's own rules:
-Before you list your endpoint anywhere, look at it the way a buyer's agent will. [`@agent402-dev/pay-mcp`](https://www.npmjs.com/package/@agent402-dev/pay-mcp) runs without a wallet key: with no `X402_KEYPAIR_PATH` it can only quote, never sign or pay.
+Before you list your endpoint anywhere, look at it the way a buyer's agent will. [`@bondprobe/pay-mcp`](https://www.npmjs.com/package/@bondprobe/pay-mcp) runs without a wallet key: with no `X402_KEYPAIR_PATH` it can only quote, never sign or pay.
 
 1. Add pay-mcp to an MCP client with only these settings (no key file):
    ```json
    {
      "command": "npx",
-     "args": ["-y", "@agent402-dev/pay-mcp"],
+     "args": ["-y", "@bondprobe/pay-mcp"],
      "env": {
        "X402_ALLOWED_DOMAINS": "your-endpoint.example.com",
        "X402_TRUSTED_PAY_TO": "YOUR_RECEIVING_ADDRESS"
@@ -139,10 +140,10 @@ Common `reasons` and what they mean for a seller:
 Nothing is signed or paid in this check. In a script you can decode the same `PAYMENT-REQUIRED` header with `decodePaymentRequiredHeader` from `@x402/core/http`.
 
 ## Signed receipts (optional)
-After a settled payment the gate can add an `X-Agent402-Receipt` header: a small JSON record, signed with Ed25519, that binds the request (method, path, body hash), the hash of the response body you delivered, and the payment (network, asset, amount, recipient, transaction). Buyers can keep it as evidence for disputes and settlement reports; `@agent402-dev/pay-mcp` checks it automatically.
+After a settled payment the gate can add an `X-Agent402-Receipt` header: a small JSON record, signed with Ed25519, that binds the request (method, path, body hash), the hash of the response body you delivered, and the payment (network, asset, amount, recipient, transaction). Buyers can keep it as evidence for disputes and settlement reports; `@bondprobe/pay-mcp` checks it automatically.
 
 ```ts
-import { receiptSignerFromBytes } from '@agent402-dev/pay-server';
+import { receiptSignerFromBytes } from '@bondprobe/pay-server';
 
 const signer = await receiptSignerFromBytes(receiptKeyBytes); // 64-byte Solana CLI key file, or a 32-byte seed
 const gate = createPaymentGate({ /* ... */ receipts: { signer } });
@@ -155,20 +156,20 @@ const gate = createPaymentGate({ /* ... */ receipts: { signer } });
 
 
 ## Bond info in the 402 (optional)
-If you run Agent402 Bond v2 deals, the gate can say so in the 402 as `extensions.bond`: the program, your seller wallet, a bond token account buyers can read, the asset, `maxCover` (the most a buyer can recover per call, smallest units) and `autoPayout: ["deadline_missed"]`.
+If you run BondProbe Bond v2 deals, the gate can say so in the 402 as `extensions.bond`: the program, your seller wallet, a bond token account buyers can read, the asset, `maxCover` (the most a buyer can recover per call, smallest units) and `autoPayout: ["deadline_missed"]`.
 
 ```ts
 const gate = createPaymentGate({ /* ... */ bond: { seller, bondAccount, asset: 'USDC', mint: usdcMint, maxCover: '50000' } });
 ```
 
 - Off when unset: the 402 stays byte for byte the same. A bad setting throws when the gate is created.
-- It is a claim, not a promise: buyers should read `bondAccount` on chain (`@agent402-dev/pay-mcp` does with `X402_BOND_PREFER=on`). Prices, accepted assets and payment checks do not change.
-- Guide: [Bonded jobs on Solana](https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/guides/bonded-jobs-8183-style.md). Internal review only, not independently audited.
+- It is a claim, not a promise: buyers should read `bondAccount` on chain (`@bondprobe/pay-mcp` does with `X402_BOND_PREFER=on`). Prices, accepted assets and payment checks do not change.
+- Guide: [Bonded jobs on Solana](https://github.com/bondprobe/bondprobe/blob/main/docs/guides/bonded-jobs-8183-style.md). Internal review only, not independently audited.
 ## Seller registration and locks (optional)
-Buyers using `@agent402-dev/pay-mcp` can require sellers to have an on-chain lock. To be eligible, lock tokens (PREQ, USDC or wrapped SOL) with [Jupiter Lock](https://lock.jup.ag/) to your own address with **no cancel and no recipient-change permission**, then serve a signed registration at `https://<your host>/.well-known/agent402.json`:
+Buyers using `@bondprobe/pay-mcp` can require sellers to have an on-chain lock. To be eligible, lock tokens (PREQ, USDC or wrapped SOL) with [Jupiter Lock](https://lock.jup.ag/) to your own address with **no cancel and no recipient-change permission**, then serve a signed registration at `https://<your host>/.well-known/agent402.json`:
 
 ```ts
-import { receiptSignerFromBytes, signRegistration } from '@agent402-dev/pay-server';
+import { receiptSignerFromBytes, signRegistration } from '@bondprobe/pay-server';
 
 const lockKey = await receiptSignerFromBytes(lockRecipientKeyBytes); // offline; the key that receives the lock
 const doc = await signRegistration({ host: 'api.example.com', payTo: ['YOUR_RECEIVING_ADDRESS'], locks: [{ protocol: 'jupiter-lock', account: 'LOCK_ESCROW_ADDRESS' }] }, [lockKey]);
@@ -176,7 +177,7 @@ const doc = await signRegistration({ host: 'api.example.com', payTo: ['YOUR_RECE
 ```
 Or from the command line (keys are read on your computer and never sent):
 ```bash
-npx -y @agent402-dev/pay-server register --host api.example.com --pay-to <receiving address> \
+npx -y @bondprobe/pay-server register --host api.example.com --pay-to <receiving address> \
   --lock jupiter-lock:<lock escrow address> --key <lock recipient key file> --out agent402.json
 ```
 - Sign offline and serve only the resulting document. The gate never needs the lock key or the receiving wallet's key.
@@ -184,10 +185,10 @@ npx -y @agent402-dev/pay-server register --host api.example.com --pay-to <receiv
 - The format is the same for every asset. A lock is a commitment signal only; nothing can be confiscated.
 
 ## One paid route with input checks (optional)
-`@agent402-dev/pay-server/route` wraps the gate for the common case of selling one piece of work per request: check the input, ask for payment, do the work, settle.
+`@bondprobe/pay-server/route` wraps the gate for the common case of selling one piece of work per request: check the input, ask for payment, do the work, settle.
 
 ```ts
-import { paidRouteHandler, RequestRefused, storageLedger } from '@agent402-dev/pay-server/route';
+import { paidRouteHandler, RequestRefused, storageLedger } from '@bondprobe/pay-server/route';
 
 const handle = paidRouteHandler({
   path: '/x402/job',
@@ -207,7 +208,7 @@ const handle = paidRouteHandler({
 - `storageLedger()` keeps the payment ledger in your own key-value storage (for example a Durable Object), so a payment cannot be used twice across instances. This holds only if your storage provides the atomic `claim` (check-and-set in one step, as a Durable Object can); with plain get/put two simultaneous requests can both pass the check. Without it, the gate's in-memory ledger protects one process only.
 - USDC only. Optional `fromQuery` accepts GET `?…` input; optional `openapi(origin)` returns a document you can serve at `/openapi.json`.
 - Optional `plainPriceMessage: true` adds one plain sentence to the body of the unpaid 402, for clients that cannot pay and only show the error text (for example an MCP tool that relays it): `"Payment required: 0.05 USD per request, paid in USDC on Solana or Base. This endpoint uses x402 (HTTP 402); an x402-capable client or wallet can pay it. Nothing was charged."` Off when unset (the 402 is unchanged). The `PAYMENT-REQUIRED` header, the price and every payment check stay the same.
-- The [Workers template](https://github.com/agent402-dev/agent402-toolkit/tree/main/packages/pay-server/examples/bond-seller-worker) uses it to sell the same work as a Bond job and per request (`X402_PRICE_USD`).
+- The [Workers template](https://github.com/bondprobe/bondprobe/tree/main/packages/pay-server/examples/bond-seller-worker) uses it to sell the same work as a Bond job and per request (`X402_PRICE_USD`).
 
 ## Accept USDC on Base (optional)
 `paidRouteHandler` can also take USDC on Base (`eip155:8453`), beside Solana or on its own. Off unless you pass `base`; the Solana 402 and its checks do not change.
@@ -229,13 +230,13 @@ const handle = paidRouteHandler(route, () => ({
 - After settlement it reads USDC `authorizationState(from, nonce)` through your RPC. If a settlement fails or its result is unknown, the chain decides: used → paid; still unused after the authorization expires → not paid.
 - There is no default facilitator for Base mainnet. For tests, `network: 'eip155:84532'` (Base Sepolia) defaults to the public x402.org testnet facilitator.
   - Example: on 2026-11-26 the public `https://facilitator.payai.network/supported` listed `exact` on `eip155:8453` with an EIP-3009 rate (its fees and terms are its own). Check `/supported` yourself before you rely on one; a facilitator that lists only Permit2 for Base will not work with this gate.
-- Lower level: `createEvmPaymentGate()` from `@agent402-dev/pay-server/evm`. Signed receipts are Solana-only for now. Bond is Solana-only.
+- Lower level: `createEvmPaymentGate()` from `@bondprobe/pay-server/evm`. Signed receipts are Solana-only for now. Bond is Solana-only.
 
 ## Discovery metadata (optional)
-`@agent402-dev/pay-server/discovery` adds x402 Bazaar metadata to your 402: `extensions.bazaar` (an example input with its JSON Schema, and an example result) and `resource.iconUrl`. Pass it as `discovery` to `createPaymentGate` or to a `paidRouteHandler` route. Unset, the 402 is unchanged.
+`@bondprobe/pay-server/discovery` adds x402 Bazaar metadata to your 402: `extensions.bazaar` (an example input with its JSON Schema, and an example result) and `resource.iconUrl`. Pass it as `discovery` to `createPaymentGate` or to a `paidRouteHandler` route. Unset, the 402 is unchanged.
 
 ```ts
-import { bazaarDeclaration } from '@agent402-dev/pay-server/discovery';
+import { bazaarDeclaration } from '@bondprobe/pay-server/discovery';
 
 const discovery = {
   bazaar: bazaarDeclaration({
@@ -249,11 +250,11 @@ const discovery = {
 - It only describes the route. Price, receiving address, assets, limits and every payment check stay the same.
 - Discovery catalogs such as the x402 Bazaar list a route only after real paid calls settled through a facilitator that supports the extension; nothing here registers you anywhere.
 
-## Agent402 Bond, seller side (optional)
-`@agent402-dev/pay-server/bond` helps a seller run [Agent402 Bond](https://github.com/agent402-dev/agent402-toolkit/tree/main/programs) deals (beta; internal review only, not independently audited): the seller locks a bond, the buyer locks a deposit, and the outcome follows only signatures and the Solana clock. Use it for work that takes time; use the x402 gate for instant pay-per-request.
+## BondProbe Bond, seller side (optional)
+`@bondprobe/pay-server/bond` helps a seller run [BondProbe Bond](https://github.com/bondprobe/bondprobe/tree/main/programs) deals (beta; internal review only, not independently audited): the seller locks a bond, the buyer locks a deposit, and the outcome follows only signatures and the Solana clock. Use it for work that takes time; use the x402 gate for instant pay-per-request.
 
 ```ts
-import { createBondSeller } from '@agent402-dev/pay-server/bond';
+import { createBondSeller } from '@bondprobe/pay-server/bond';
 
 const seller = createBondSeller({
   rpcUrl,
@@ -273,7 +274,7 @@ await seller.unmarked();                          // open deals you have not mar
 - Terms are checked against the program limits before anything is signed (bond at most 20% of the price, late window up to 7 days, pay window 1 to 30 days).
 - If nothing is marked or confirmed by the deadline (delivery time + 1 day + late window), the bond and the deposit go to the buyer. Run `unmarked()` on a timer.
 - The program does not judge quality. If the buyer never confirms, each side gets its own money back; quality disputes are resolved between the parties.
-- `bondJobService({ seller, doJob })` serves the whole [Bond Job Protocol](https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/bond/JOB-PROTOCOL.md) (`GET /quote`, `POST /open`, `POST /deliver`) as a Fetch-style `handle(req)` (Node, Cloudflare Workers): it checks the buyer's signature, starts work only once the deal is open on chain, marks delivery, and returns the same result on repeat calls. **Run its `processOpenJobs()` on a timer**: it does the work and marks delivery for every deal the buyer has opened, without waiting for the buyer to ask (otherwise a buyer who never fetches the result would get your bond at the deadline); it also settles and claims once the outcome is fixed, retries failed jobs without re-running finished ones, and drops prepared deals that were never opened. Long jobs answer `202 working` on `/deliver`.
+- `bondJobService({ seller, doJob })` serves the whole [Bond Job Protocol](https://github.com/bondprobe/bondprobe/blob/main/docs/bond/JOB-PROTOCOL.md) (`GET /quote`, `POST /open`, `POST /deliver`) as a Fetch-style `handle(req)` (Node, Cloudflare Workers): it checks the buyer's signature, starts work only once the deal is open on chain, marks delivery, and returns the same result on repeat calls. **Run its `processOpenJobs()` on a timer**: it does the work and marks delivery for every deal the buyer has opened, without waiting for the buyer to ask (otherwise a buyer who never fetches the result would get your bond at the deadline); it also settles and claims once the outcome is fixed, retries failed jobs without re-running finished ones, and drops prepared deals that were never opened. Long jobs answer `202 working` on `/deliver`.
 - Protections in `bondJobService` (all configurable):
   - each run of `doJob` is aborted after `jobTimeoutSeconds` (default 120; `ctx.signal` fires). After `maxAttempts` failures (default 3), or 30 minutes before the mark deadline with no result, it delivers `{ "error": "job_failed" }` and marks, so a bad input ends neutral (each side gets its own money back) instead of costing your bond;
   - `validateInput(input)` refuses inputs before any deal is prepared;
@@ -284,16 +285,16 @@ await seller.unmarked();                          // open deals you have not mar
   - if the buyer's token account is frozen or closed, settling falls back to claiming only your share;
   - delivery requests are signed for your origin and expire within 10 minutes; set `publicOrigin` if you run behind a proxy that changes the scheme or host;
   - USDC prices above 100 USDC (this SDK's v1 limit; the program's own caps apply to the locked amount, bond plus deposit, and the operator may change them within fixed bounds), `deliverSeconds` under 60 and `prepareTtlSeconds` under 300 are refused at startup.
-- Buyers can use `@agent402-dev/pay-mcp` (`bond_job_start`, or `bond_open` for a transaction you deliver another way), which rebuilds your `open` transaction for its own wallet and signs only if it matches.
-- Ready-to-deploy Cloudflare Workers seller (Durable Object job store, cron that delivers and marks): [`examples/bond-seller-worker`](https://github.com/agent402-dev/agent402-toolkit/tree/main/packages/pay-server/examples/bond-seller-worker).
-- Full example with a seller service and a buyer agent: [`packages/bond-client/examples/job`](https://github.com/agent402-dev/agent402-toolkit/tree/main/packages/bond-client/examples/job).
+- Buyers can use `@bondprobe/pay-mcp` (`bond_job_start`, or `bond_open` for a transaction you deliver another way), which rebuilds your `open` transaction for its own wallet and signs only if it matches.
+- Ready-to-deploy Cloudflare Workers seller (Durable Object job store, cron that delivers and marks): [`examples/bond-seller-worker`](https://github.com/bondprobe/bondprobe/tree/main/packages/pay-server/examples/bond-seller-worker).
+- Full example with a seller service and a buyer agent: [`packages/bond-client/examples/job`](https://github.com/bondprobe/bondprobe/tree/main/packages/bond-client/examples/job).
 
-## Agent402 Bond v2, seller side (optional)
-`@agent402-dev/pay-server/bond-v2` is the same seller flow for [Bond v2](https://github.com/agent402-dev/agent402-toolkit/tree/main/programs-v2) (program `Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev`, beta, no upgrade authority) and the [Job Protocol v2](https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/bond/JOB-PROTOCOL-v2.md):
+## BondProbe Bond v2, seller side (optional)
+`@bondprobe/pay-server/bond-v2` is the same seller flow for [Bond v2](https://github.com/bondprobe/bondprobe/tree/main/programs-v2) (program `Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev`, beta, no upgrade authority) and the [Job Protocol v2](https://github.com/bondprobe/bondprobe/blob/main/docs/bond/JOB-PROTOCOL-v2.md):
 
 ```ts
-import { BOND_V2_DEPLOYED } from '@agent402-dev/bond-client/v2';
-import { createBondSellerV2, bondJobServiceV2 } from '@agent402-dev/pay-server/bond-v2';
+import { BOND_V2_DEPLOYED } from '@bondprobe/bond-client/v2';
+import { createBondSellerV2, bondJobServiceV2 } from '@bondprobe/pay-server/bond-v2';
 
 const seller = createBondSellerV2({
   rpcUrl, programId: BOND_V2_DEPLOYED!, mint, tokenProgram,
@@ -319,11 +320,11 @@ const service = bondJobServiceV2({ seller, doJob: async (input) => '...' }); // 
 
 Off by default. Nothing here is needed to use pay-server; USDC needs no token.
 
-- **PREQ**: an SPL Token-2022 token published by the Agent402 maintainers. Mint `aTbGw3gU5JyJkAdXLj8rYZ3mCXkPbyHjtTAyCX3jQLX` (mint and freeze authority off); check it on chain: https://explorer.solana.com/address/aTbGw3gU5JyJkAdXLj8rYZ3mCXkPbyHjtTAyCX3jQLX
+- **PREQ**: an SPL Token-2022 token published by the BondProbe maintainers. Mint `aTbGw3gU5JyJkAdXLj8rYZ3mCXkPbyHjtTAyCX3jQLX` (mint and freeze authority off); check it on chain: https://explorer.solana.com/address/aTbGw3gU5JyJkAdXLj8rYZ3mCXkPbyHjtTAyCX3jQLX
 - **A402 (v1) is deprecated.** It is not part of any default.
 
 ## License
-Apache-2.0. See [LICENSE](https://github.com/agent402-dev/agent402-toolkit/blob/main/LICENSE) and [NOTICE](https://github.com/agent402-dev/agent402-toolkit/blob/main/NOTICE).
+Apache-2.0. See [LICENSE](https://github.com/bondprobe/bondprobe/blob/main/LICENSE) and [NOTICE](https://github.com/bondprobe/bondprobe/blob/main/NOTICE).
 
 ---
 Factual information from public on-chain data. Not investment advice.

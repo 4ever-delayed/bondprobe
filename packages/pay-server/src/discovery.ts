@@ -1,4 +1,4 @@
-// @agent402-dev/pay-server/discovery — optional x402 Bazaar discovery metadata for a 402 response.
+// @bondprobe/pay-server/discovery — optional x402 Bazaar discovery metadata for a 402 response.
 // Off by default: without `discovery` in the gate config, the 402 response is unchanged.
 // With it, the 402 carries `extensions.bazaar` (input example + JSON Schema, output example) and optionally `resource.iconUrl`.
 // Discovery catalogs index a route only after real settlements through a facilitator that supports the extension;

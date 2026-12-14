@@ -1,4 +1,4 @@
-// Seller registration (Agent402 standard, asset-neutral): https://<seller host>/.well-known/agent402.json
+// Seller registration (BondProbe standard, asset-neutral): https://<seller host>/.well-known/agent402.json
 // { "v": 1, "payload": "<base64url JSON>", "signatures": [{ "signer": "<base58 key>", "sig": "<base64url Ed25519 signature over the payload bytes>" }] }
 // Payload: { v: 1, kind: "agent402.seller-registration", host, payTo: [...], locks: [{ protocol: "jupiter-lock" | "streamflow", account }], receiptSigners?: [...], issuedAt, expiresAt? }
 // Each lock counts only if its recipient key signed the payload, so nobody can claim someone else's lock.

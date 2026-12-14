@@ -1,4 +1,4 @@
-// Agent402 bond smoke test against a real RPC (local validator or devnet).
+// BondProbe bond smoke test against a real RPC (local validator or devnet).
 // Uses throwaway keys created in memory; never reads keys/.
 // Env: BOND_RPC (default http://127.0.0.1:8899, a Surfpool devnet fork).
 // Funds the throwaway keys with Surfpool cheatcodes (surfnet_setAccount /

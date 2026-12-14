@@ -5,11 +5,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { allowancesFromAccounts, rpcAllowances, type TokenAllowance } from '@agent402-dev/pay-mcp/delegation';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
-import { createPayServer } from '@agent402-dev/pay-mcp/tools';
-import type { Wallet } from '@agent402-dev/pay-mcp/wallet';
+import { allowancesFromAccounts, rpcAllowances, type TokenAllowance } from '@bondprobe/pay-mcp/delegation';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
+import { createPayServer } from '@bondprobe/pay-mcp/tools';
+import type { Wallet } from '@bondprobe/pay-mcp/wallet';
 
 const OWNER = 'Own1111111111111111111111111111111111111111';
 const ATA = 'Ata1111111111111111111111111111111111111111';

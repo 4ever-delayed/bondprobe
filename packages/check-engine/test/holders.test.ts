@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { Keypair, PublicKey } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
-import { checkHolders, DISCLAIMER_EN, percentOf, type HolderReader } from '@agent402-dev/check-engine/index';
-import { guardrailViolations } from '@agent402-dev/check-engine/guardrail';
+import { checkHolders, DISCLAIMER_EN, percentOf, type HolderReader } from '@bondprobe/check-engine/index';
+import { guardrailViolations } from '@bondprobe/check-engine/guardrail';
 import {
   METEORA_DAMM_V2_POOL_AUTHORITY,
   RAYDIUM_CLMM_PROGRAM,
@@ -11,8 +11,8 @@ import {
   STREAMFLOW_MINT_OFFSET,
   STREAMFLOW_PROGRAM,
   streamflowEscrow,
-} from '@agent402-dev/check-engine/holders/registry';
-import { SPL_TOKEN_PROGRAM } from '@agent402-dev/check-engine/programs';
+} from '@bondprobe/check-engine/holders/registry';
+import { SPL_TOKEN_PROGRAM } from '@bondprobe/check-engine/programs';
 
 describe('registry: derived PDAs', () => {
   it('Meteora DAMM v2 pool authority = actual owner of the A402 pool vault', () => {

@@ -10,11 +10,11 @@ import { decodePaymentSignatureHeader, encodePaymentRequiredHeader } from '@x402
 import type { PaymentRequirements } from '@x402/core/types';
 import { getAddress, verifyTypedData, type Hex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
-import { createAgent } from '@agent402-dev/pay-mcp/agent';
-import { evmConfigFromEnv } from '@agent402-dev/pay-mcp/evm-config';
-import { EvmAuthorizationMismatch, evmWalletFromKey, loadEvmWallet, readEvmKeyFile } from '@agent402-dev/pay-mcp/evm-wallet';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { NETWORKS, policyFromEnv, type PolicyEnv } from '@agent402-dev/pay-mcp/policy';
+import { createAgent } from '@bondprobe/pay-mcp/agent';
+import { evmConfigFromEnv } from '@bondprobe/pay-mcp/evm-config';
+import { EvmAuthorizationMismatch, evmWalletFromKey, loadEvmWallet, readEvmKeyFile } from '@bondprobe/pay-mcp/evm-wallet';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { NETWORKS, policyFromEnv, type PolicyEnv } from '@bondprobe/pay-mcp/policy';
 
 const TRUSTED_SOL = Keypair.generate().publicKey.toBase58();
 const EVM_PAY_TO = '0x2222222222222222222222222222222222222222';

@@ -1,5 +1,5 @@
 /**
- * The Agent402 Bond settlement rules, ported one-to-one from the program's
+ * The BondProbe Bond settlement rules, ported one-to-one from the program's
  * pure Rust crate (programs/agent402-bond-core). Use it to show a deal's
  * deadlines, what each side can still do, and what settlement would pay.
  *

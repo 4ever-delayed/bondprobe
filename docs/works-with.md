@@ -1,6 +1,6 @@
 # Works with
 
-A read-only compatibility check of `@agent402-dev/pay-mcp` against public x402 sellers. For each seller, the `x402_quote` path was run on a public endpoint: it reads the HTTP 402 answer (price, network, asset, recipient, discovery metadata) and pays nothing. No wallet was configured and nothing was signed.
+A read-only compatibility check of `@bondprobe/pay-mcp` against public x402 sellers. For each seller, the `x402_quote` path was run on a public endpoint: it reads the HTTP 402 answer (price, network, asset, recipient, discovery metadata) and pays nothing. No wallet was configured and nothing was signed.
 
 Checked on 2026-11-26. Sellers came from the pay.sh catalog (solana-foundation/pay-skills) and the public x402 discovery list. Listing here only means the 402 answer was read correctly at that time; it is not an endorsement of the seller, and no paid request was made. Sellers change their endpoints, so results can go out of date.
 

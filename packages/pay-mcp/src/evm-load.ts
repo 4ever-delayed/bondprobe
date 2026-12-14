@@ -1,12 +1,12 @@
 // Loads the Base (EVM) wallet only when Base is turned on (X402_ALLOWED_NETWORKS includes base and X402_EVM_KEY_PATH is set).
-// The Base signing libraries (viem, @x402/evm) are not dependencies of the npm package @agent402-dev/pay-mcp: they come with the
-// add-on package @agent402-dev/pay-mcp-evm. Solana-only users never load or install them, which keeps the first start short.
+// The Base signing libraries (viem, @x402/evm) are not dependencies of the npm package @bondprobe/pay-mcp: they come with the
+// add-on package @bondprobe/pay-mcp-evm. Solana-only users never load or install them, which keeps the first start short.
 // Nothing about the rules changes: the same evm-wallet.ts signs, after the same checks; without the add-on, every Base option is refused.
 import type { EvmNetwork } from './evm-policy.js';
 import type { PayPolicy } from './policy.js';
 import type { Wallet } from './wallet.js';
 
-export const EVM_ADDON_PACKAGE = '@agent402-dev/pay-mcp-evm';
+export const EVM_ADDON_PACKAGE = '@bondprobe/pay-mcp-evm';
 /** Modules that only the add-on brings in */
 export const EVM_ADDON_MODULES = ['viem', '@x402/evm'] as const;
 
@@ -22,7 +22,7 @@ export function isMissingEvmAddon(e: unknown): boolean {
 
 export const EVM_ADDON_HINT =
   `Base payments need the add-on package ${EVM_ADDON_PACKAGE} (same version as pay-mcp). ` +
-  `Start the server with: npx -y -p @agent402-dev/pay-mcp -p ${EVM_ADDON_PACKAGE} agent402-pay-mcp`;
+  `Start the server with: npx -y -p @bondprobe/pay-mcp -p ${EVM_ADDON_PACKAGE} bondprobe-pay-mcp`;
 
 /** Same as evm-wallet.loadEvmWallet, but imports it only now; a missing add-on becomes one clear error naming the package */
 export async function loadEvmWalletLazy(

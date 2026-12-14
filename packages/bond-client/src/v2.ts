@@ -1,5 +1,5 @@
 /**
- * Agent402 performance bond v2: instruction builders, account decoders and the deadline rules (beta, not deployed).
+ * BondProbe performance bond v2: instruction builders, account decoders and the deadline rules (beta, not deployed).
  *
  * v2 in one paragraph: seller and buyer open a deal together; the seller locks a bond, the buyer a deposit, and
  * both payout accounts are recorded. The seller marks delivery; the buyer accepts and pays the balance in the same

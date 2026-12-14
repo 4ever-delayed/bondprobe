@@ -1,4 +1,4 @@
-# Agent402 Bond — Internal Security Review v1
+# BondProbe Bond — Internal Security Review v1
 
 2026-11-22 · Status: **internal review by the development team. This is not an independent audit.**
 

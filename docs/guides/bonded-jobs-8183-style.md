@@ -1,7 +1,7 @@
 # Bonded jobs on Solana: an 8183-style mapping, and bond info in the 402
 
 [ERC-8183](https://eips.ethereum.org/EIPS/eip-8183) describes a job with a client, a provider and an evaluator, an escrowed budget
-and a terminal outcome. Agent402 Bond v2 (program `Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev`, Solana mainnet, beta, upgrade
+and a terminal outcome. BondProbe Bond v2 (program `Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev`, Solana mainnet, beta, upgrade
 authority removed) already has those parts. This guide shows a compatible mapping on the client side only: the program is unchanged,
 and this is not an implementation of the standard.
 
@@ -26,7 +26,7 @@ Neither is a bank product. Nobody holds the funds but the program, and it pays o
 Status names: Funded, Submitted, Completed, Rejected, Expired. Roles: client = buyer, provider = seller, evaluator = the buyer by
 default. A third-party arbiter can be named at `open`; the tools below do not offer it.
 
-In TypeScript, `@agent402-dev/bond-client/job-8183` has `createJob` / `fund`, `submit`, `complete`, `reject`, `claimRefund`,
+In TypeScript, `@bondprobe/bond-client/job-8183` has `createJob` / `fund`, `submit`, `complete`, `reject`, `claimRefund`,
 `jobStatus` and `machineCheck`. `reject` sends nothing; it returns a record with a reason code and when settling becomes possible.
 
 ## Conditions a buyer can check from data alone
@@ -46,16 +46,16 @@ named arbiter. Other reject reasons (`data_incorrect`, `quality_below_brief`, `s
 
 ## MCP tools
 
-- Buyer (`@agent402-dev/pay-mcp`): `bond_v2_job_status` reads a deal as a job (read only). `bond_v2_reject` records that you will
+- Buyer (`@bondprobe/pay-mcp`): `bond_v2_job_status` reads a deal as a job (read only). `bond_v2_reject` records that you will
   not accept, with a reason code (default `other`); it signs nothing. After the review window `bond_v2_settle` returns your deposit.
-- Seller (`@agent402-dev/bond-seller-mcp`): `sell_job_status` (read only), and an optional reason code on `sell_decline` for your
+- Seller (`@bondprobe/bond-seller-mcp`): `sell_job_status` (read only), and an optional reason code on `sell_decline` for your
   records.
 
 Spending limits, allowlists and confirmations are the same as before.
 
 ## Bond info in the 402
 
-A seller using `@agent402-dev/pay-server` can add an optional `bond` setting to its payment gate. The 402 then carries
+A seller using `@bondprobe/pay-server` can add an optional `bond` setting to its payment gate. The 402 then carries
 `extensions.bond`: the program, the seller wallet, a bond token account to read, the asset, `maxCover` (the most a buyer can recover
 per call, in smallest units) and `autoPayout: ["deadline_missed"]`. Without the setting the 402 is byte for byte the same as before.
 
@@ -84,7 +84,7 @@ feedback file). It only builds data; writing feedback on chain is up to you.
 
 ## Status
 
-The code is on the `main` branch of [agent402-toolkit](https://github.com/agent402-dev/agent402-toolkit) and in the current npm
-releases of bond-client, pay-server, pay-mcp and bond-seller-mcp. Terms: [TERMS-v2](https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/bond/TERMS-v2.md).
+The code is on the `main` branch of [bondprobe](https://github.com/bondprobe/bondprobe) and in the current npm
+releases of bond-client, pay-server, pay-mcp and bond-seller-mcp. Terms: [TERMS-v2](https://github.com/bondprobe/bondprobe/blob/main/docs/bond/TERMS-v2.md).
 
 Internal review only, not independently audited.

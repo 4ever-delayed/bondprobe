@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 import {
   analyzeSwap, checkEarlyBuys,
   type ChainReader, type HistoryReader, type PoolSide, type SignatureInfo, type TxRecord,
-} from '@agent402-dev/check-engine/index';
-import { guardrailViolations } from '@agent402-dev/check-engine/guardrail';
-import { DAMM_V2_PROGRAM } from '@agent402-dev/check-engine/liquidity/meteora-damm-v2';
-import { SPL_TOKEN_PROGRAM } from '@agent402-dev/check-engine/programs';
+} from '@bondprobe/check-engine/index';
+import { guardrailViolations } from '@bondprobe/check-engine/guardrail';
+import { DAMM_V2_PROGRAM } from '@bondprobe/check-engine/liquidity/meteora-damm-v2';
+import { SPL_TOKEN_PROGRAM } from '@bondprobe/check-engine/programs';
 
 // ---------- Mainnet fixture replay ----------
 interface Rec {

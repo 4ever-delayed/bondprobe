@@ -1,6 +1,6 @@
 // Base (EVM) payment wallet: signs one x402 `exact` EIP-3009 authorization (USDC transferWithAuthorization) with a key file
 // on the user's computer (design docs/design/pay-mcp-evm.md ②④). Off unless base is in X402_ALLOWED_NETWORKS and X402_EVM_KEY_PATH is set.
-// Loaded lazily by evm-load.ts: viem and @x402/evm come with the add-on package @agent402-dev/pay-mcp-evm, not with pay-mcp itself.
+// Loaded lazily by evm-load.ts: viem and @x402/evm come with the add-on package @bondprobe/pay-mcp-evm, not with pay-mcp itself.
 // The key never leaves this machine and never appears in output, errors or history: only the address is shown.
 // This module signs only a requirement that already passed every rule (policy.evaluate). After signing, the signed values are
 // checked again against the requirement and the fixed USDC domain; if anything differs the header is not returned (nothing is sent).

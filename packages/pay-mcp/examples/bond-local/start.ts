@@ -1,6 +1,6 @@
-// Try Agent402 Bond with your own AI agent, on a LOCAL mainnet fork (Surfpool). No real funds.
+// Try BondProbe Bond with your own AI agent, on a LOCAL mainnet fork (Surfpool). No real funds.
 // Starts a demo seller (HTTP, Bond Job Protocol v1) and a funded throwaway buyer wallet, then prints the MCP settings
-// that let your agent (Claude Code, Claude Desktop or any MCP client) buy the job with @agent402-dev/pay-mcp.
+// that let your agent (Claude Code, Claude Desktop or any MCP client) buy the job with @bondprobe/pay-mcp.
 //
 //   surfpool start --network mainnet --no-tui      (another terminal)
 //   npx tsx examples/bond-local/start.ts           (from packages/pay-mcp; add --check to run a scripted buyer and exit)
@@ -10,9 +10,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Keypair, LAMPORTS_PER_SOL } from '@solana/web3.js';
-import * as bond from '@agent402-dev/bond-client';
-import { bondJobService, createBondSeller, JobFailed } from '@agent402-dev/pay-server/bond';
-import { serveHttp } from '@agent402-dev/bond-seller-mcp/http';
+import * as bond from '@bondprobe/bond-client';
+import { bondJobService, createBondSeller, JobFailed } from '@bondprobe/pay-server/bond';
+import { serveHttp } from '@bondprobe/bond-seller-mcp/http';
 
 const RPC = process.env.BOND_RPC ?? 'http://127.0.0.1:8899';
 if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(RPC)) throw new Error('local Surfpool only (BOND_RPC must be localhost)');
@@ -76,13 +76,13 @@ if (CHECK) {
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
   const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js');
   const { ElicitRequestSchema } = await import('@modelcontextprotocol/sdk/types.js');
-  const { createPayServer } = await import('@agent402-dev/pay-mcp/tools');
-  const { policyFromEnv } = await import('@agent402-dev/pay-mcp/policy');
-  const { loadWallet } = await import('@agent402-dev/pay-mcp/wallet');
-  const { jsonlHistory } = await import('@agent402-dev/pay-mcp/history');
-  const { rpcAccounts } = await import('@agent402-dev/pay-mcp/locks');
-  const { rpcClock } = await import('@agent402-dev/pay-mcp/bond');
-  const { bondPolicyFromEnv, bondRpc } = await import('@agent402-dev/pay-mcp/bond-sign');
+  const { createPayServer } = await import('@bondprobe/pay-mcp/tools');
+  const { policyFromEnv } = await import('@bondprobe/pay-mcp/policy');
+  const { loadWallet } = await import('@bondprobe/pay-mcp/wallet');
+  const { jsonlHistory } = await import('@bondprobe/pay-mcp/history');
+  const { rpcAccounts } = await import('@bondprobe/pay-mcp/locks');
+  const { rpcClock } = await import('@bondprobe/pay-mcp/bond');
+  const { bondPolicyFromEnv, bondRpc } = await import('@bondprobe/pay-mcp/bond-sign');
   const policy = policyFromEnv(env);
   const mcp = createPayServer({
     policy, wallet: await loadWallet(buyerKeyPath, policy, RPC), fetch, history: jsonlHistory(join(dir, 'history.jsonl'), () => policy.mints),
@@ -115,17 +115,17 @@ if (CHECK) {
 }
 
 console.log(`
-Agent402 Bond, local fork (no real funds)
+BondProbe Bond, local fork (no real funds)
   seller  ${sellerKp.publicKey.toBase58()}   job URL ${ORIGIN}
   buyer   ${buyerKp.publicKey.toBase58()}   throwaway key ${buyerKeyPath}
 
 Add this MCP server to your agent:
 
 Claude Code:
-  claude mcp add agent402-bond-local ${Object.entries(env).map(([k, v]) => `--env ${k}=${v}`).join(' ')} -- npx -y @agent402-dev/pay-mcp
+  claude mcp add bondprobe-bond-local ${Object.entries(env).map(([k, v]) => `--env ${k}=${v}`).join(' ')} -- npx -y @bondprobe/pay-mcp
 
 Claude Desktop / other clients (mcpServers entry):
-${JSON.stringify({ 'agent402-bond-local': { command: 'npx', args: ['-y', '@agent402-dev/pay-mcp'], env } }, null, 2)}
+${JSON.stringify({ 'bondprobe-bond-local': { command: 'npx', args: ['-y', '@bondprobe/pay-mcp'], env } }, null, 2)}
 
 Then ask your agent, for example:
   "Use bond_job_quote on ${ORIGIN}. If it is acceptable, buy the job with the text 'hello bonded agents', show me the result, and pay only if the word count is right."

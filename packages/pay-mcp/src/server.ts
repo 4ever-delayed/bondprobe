@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @agent402-dev/pay-mcp. With no command it runs the MCP server (stdio), configured with environment variables: policy.ts PolicyEnv and the following:
+// @bondprobe/pay-mcp. With no command it runs the MCP server (stdio), configured with environment variables: policy.ts PolicyEnv and the following:
 //   X402_KEYPAIR_PATH  payment wallet key file (Solana CLI JSON). Without it, no payments (x402_quote only)
 //   X402_RPC_URL       RPC used to build payment transactions (public RPC if unset)
 //   X402_HISTORY_PATH  payment history JSONL (default ~/.agent402/payments.jsonl)
@@ -48,17 +48,17 @@ import { loadWallet, type Wallet } from './wallet.js';
 import { loadEvmWalletLazy } from './evm-load.js';
 
 const DEFAULT_HISTORY = join(homedir(), '.agent402', 'payments.jsonl');
-const HELP = `@agent402-dev/pay-mcp
+const HELP = `@bondprobe/pay-mcp
 
-  npx -y @agent402-dev/pay-mcp                     run the MCP server (stdio)
-  npx -y @agent402-dev/pay-mcp init [--path <file>] [--network devnet]
+  npx -y @bondprobe/pay-mcp                     run the MCP server (stdio)
+  npx -y @bondprobe/pay-mcp init [--path <file>] [--network devnet]
                                                    create a dedicated payment wallet key file (default ~/.agent402/pay-wallet.json)
-  npx -y @agent402-dev/pay-mcp export-csv [--history <file>] [--out <file>]
+  npx -y @bondprobe/pay-mcp export-csv [--history <file>] [--out <file>]
                                                    write the local payment history as CSV (stdout unless --out)
-  npx -y @agent402-dev/pay-mcp verify-receipt --receipt <value or @file> [--signer <base58>] [--response-file <file>]
+  npx -y @bondprobe/pay-mcp verify-receipt --receipt <value or @file> [--signer <base58>] [--response-file <file>]
          [--method GET|POST] [--url <url or path>] [--request-body-file <file>] [--rpc <url>|--no-chain]
                                                    check a seller's signed x402 receipt; exit 0 only if every given check passes
-  npx -y @agent402-dev/pay-mcp verify-proof --bundle <file> [--signer <seller receipt key>] [--rules-from-env] [--rpc <url>|--no-chain]
+  npx -y @bondprobe/pay-mcp verify-proof --bundle <file> [--signer <seller receipt key>] [--rules-from-env] [--rpc <url>|--no-chain]
                                                    check a payment proof bundle (rules hash, recipient, host, receipt, payment on chain);
                                                    --rules-from-env compares with the X402_* rules in this environment
 `;
@@ -141,21 +141,21 @@ if (cmd === 'init') {
   // If PREQ is allowed but its mint is empty, stop here with an error (policyFromEnv)
   const policy = policyFromEnv(process.env);
   // If A402 (v1) is enabled explicitly, print the deprecation warning (stderr; stdout is for MCP)
-  for (const w of policy.warnings) console.error(`[a402-pay] WARNING: ${w}`);
+  for (const w of policy.warnings) console.error(`[bondprobe-pay] WARNING: ${w}`);
   // Network settings: unknown names or a preferred network that is not allowed stop the server (nothing starts half-configured)
   const evm = evmConfigFromEnv(process.env);
   if (evm.problems.length) throw new Error(`Network settings: ${evm.problems.join('; ')}`);
-  for (const w of evm.warnings) console.error(`[a402-pay] WARNING: ${w}`);
+  for (const w of evm.warnings) console.error(`[bondprobe-pay] WARNING: ${w}`);
   const wallet: Wallet | null = process.env.X402_KEYPAIR_PATH
     ? await loadWallet(process.env.X402_KEYPAIR_PATH, policy, process.env.X402_RPC_URL).catch((e) => {
-      console.error(`[a402-pay] could not load wallet, starting without payments: ${(e as Error).message}`);
+      console.error(`[bondprobe-pay] could not load wallet, starting without payments: ${(e as Error).message}`);
       return null;
     })
     : null;
   // Base wallet only when base is allowed and a key file is set; on any error, Base options are refused (Solana is unaffected)
   const evmWallet: Wallet | null = evm.evmNetwork && evm.evmKeyPath
     ? await loadEvmWalletLazy(evm.evmKeyPath, evm.evmNetwork, policy).catch((e) => {
-      console.error(`[a402-pay] could not load the Base key, Base payments are refused: ${(e as Error).message}`);
+      console.error(`[bondprobe-pay] could not load the Base key, Base payments are refused: ${(e as Error).message}`);
       return null;
     })
     : null;
@@ -165,7 +165,7 @@ if (cmd === 'init') {
   const trustIn = (process.env.X402_TRUST_FILE ?? '').trim();
   const trustPath = trustIn || join(homedir(), '.agent402', 'trusted.json');
   const trust = trustIn.toLowerCase() === 'off' ? undefined : fileTrustStore(trustPath);
-  if (trust) { const n = applyTrust(policy, trust); if (n) console.error(`[a402-pay] ${n} seller(s) trusted with x402_trust (${trustPath})`); }
+  if (trust) { const n = applyTrust(policy, trust); if (n) console.error(`[bondprobe-pay] ${n} seller(s) trusted with x402_trust (${trustPath})`); }
   const rpc = process.env.X402_RPC_URL ?? (policy.network.includes('EtWTRAB') ? 'https://api.devnet.solana.com' : 'https://api.mainnet-beta.solana.com');
   await createPayServer({ policy, trust, envAllow, wallet, history, fetch, accounts: rpcAccounts(rpc), clock: rpcClock(rpc), bondPolicy: bondPolicyFromEnv(process.env), bondRpc: bondRpc(rpc),
     bondDirectoryUrl: directoryUrlFromEnv(process.env.X402_BOND_DIRECTORY_URL), readTx: rpcReadTx(rpc),

@@ -1,8 +1,8 @@
 // 189: seller-side fixes from the scan of pay-server/src after 0.15.2 (body limits before reading, path matching
 // without whole-template regexes, Bond v2 prepare TTL minimum).
 import { describe, expect, it } from 'vitest';
-import { readBodyCapped, BodyTooLarge } from '@agent402-dev/pay-server/body';
-import { openapiMatchPath } from '@agent402-dev/pay-server/check402';
+import { readBodyCapped, BodyTooLarge } from '@bondprobe/pay-server/body';
+import { openapiMatchPath } from '@bondprobe/pay-server/check402';
 
 describe('189 request bodies are capped while reading', () => {
   it('a declared or streamed body over the limit is refused; a small one is read', async () => {

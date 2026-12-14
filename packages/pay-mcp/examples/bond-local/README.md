@@ -1,6 +1,6 @@
-# Try Agent402 Bond with your own AI agent (local, no real funds)
+# Try BondProbe Bond with your own AI agent (local, no real funds)
 
-Your agent buys a job from a seller through an [Agent402 Bond](../../../../programs) deal, using the same `@agent402-dev/pay-mcp` tools it would use on mainnet: quote, open the deal (your deposit is locked), get the work, check it, confirm and pay. Everything runs on a **local fork of Solana mainnet** on your machine, with throwaway keys and fork-only USDC. Nothing is spent.
+Your agent buys a job from a seller through an [BondProbe Bond](../../../../programs) deal, using the same `@bondprobe/pay-mcp` tools it would use on mainnet: quote, open the deal (your deposit is locked), get the work, check it, confirm and pay. Everything runs on a **local fork of Solana mainnet** on your machine, with throwaway keys and fork-only USDC. Nothing is spent.
 
 ## 1. Start a local mainnet fork
 
@@ -29,9 +29,9 @@ To check the whole flow without an agent first, add `--check`: a scripted buyer 
 Use the printed command or JSON. For Claude Code it looks like:
 
 ```
-claude mcp add agent402-bond-local --env X402_KEYPAIR_PATH=… --env X402_RPC_URL=http://127.0.0.1:8899 \
+claude mcp add bondprobe-bond-local --env X402_KEYPAIR_PATH=… --env X402_RPC_URL=http://127.0.0.1:8899 \
   --env X402_ALLOWED_DOMAINS=127.0.0.1:8790 --env X402_BOND_SELLERS=<seller> --env X402_BOND_MAX_USD=5 \
-  --env X402_MAX_USD_PER_DAY=10 -- npx -y @agent402-dev/pay-mcp
+  --env X402_MAX_USD_PER_DAY=10 -- npx -y @bondprobe/pay-mcp
 ```
 
 The settings allow exactly one seller and one domain, at most 5 USDC per deal. With empty settings pay-mcp refuses everything, which is also what you should expect on mainnet until you choose your own limits.
@@ -53,7 +53,7 @@ If the work is wrong, do not confirm: after the deadlines, settlement returns yo
 ## Next
 
 - Find real sellers: `bond_find_sellers` reads the public [seller directory](../../../../directory).
-- Sell your own job: [`@agent402-dev/bond-seller-mcp`](../../../bond-seller-mcp) or the [Workers template](../../../pay-server/examples/bond-seller-worker).
+- Sell your own job: [`@bondprobe/bond-seller-mcp`](../../../bond-seller-mcp) or the [Workers template](../../../pay-server/examples/bond-seller-worker).
 - Protocol: [Bond Job Protocol v1](../../../../docs/bond/JOB-PROTOCOL.md). Terms and limits: [TERMS.md](../../../../docs/bond/TERMS.md).
 
 The program was reviewed internally, not independently audited. Not investment advice.

@@ -1,4 +1,4 @@
-// @agent402-dev/pay-mcp: optional MCP Tasks support (bond_v2_wait_result). Off by default; read-only; never pays.
+// @bondprobe/pay-mcp: optional MCP Tasks support (bond_v2_wait_result). Off by default; read-only; never pays.
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,10 +8,10 @@ import { z } from 'zod';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
-import { createPayServer } from '@agent402-dev/pay-mcp/tools';
-import { mcpTasksFromEnv, registerBondV2WaitTask, taskServerOptions, waitForBondV2Result, waitLimits, WAIT_LIMITS } from '@agent402-dev/pay-mcp/bond-v2-task';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
+import { createPayServer } from '@bondprobe/pay-mcp/tools';
+import { mcpTasksFromEnv, registerBondV2WaitTask, taskServerOptions, waitForBondV2Result, waitLimits, WAIT_LIMITS } from '@bondprobe/pay-mcp/bond-v2-task';
 
 const seq = (...rs: string[]) => { let i = 0; const calls: number[] = []; return { calls, check: async () => { calls.push(i); return { result: rs[Math.min(i++, rs.length - 1)] }; } }; };
 const clock = () => { let t = 0; return { now: () => t, sleep: async (ms: number) => { t += ms; } }; };

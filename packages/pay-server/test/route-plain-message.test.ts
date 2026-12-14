@@ -1,16 +1,16 @@
-// @agent402-dev/pay-server/route `plainPriceMessage`: a plain-language price sentence in the unpaid 402 body.
+// @bondprobe/pay-server/route `plainPriceMessage`: a plain-language price sentence in the unpaid 402 body.
 // Locks in: off by default (402 unchanged), the PAYMENT-REQUIRED header never changes, paid and refused requests are untouched.
 import { Keypair } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
 import { encodePaymentSignatureHeader } from '@x402/core/http';
 import type { FacilitatorClient } from '@x402/core/server';
 import type { PaymentRequirements, SettleResponse, SupportedResponse } from '@x402/core/types';
-import { SOLANA_MAINNET, USDC_MAINNET, type ChainReader, type ChainTx, type LedgerEntry } from '@agent402-dev/pay-server';
-import { clearSupportedCache } from '@agent402-dev/pay-server/x402';
-import { ataOf, SPL_TOKEN } from '@agent402-dev/pay-server/chain';
-import { BASE_MAINNET, BASE_SEPOLIA, BASE_USDC } from '@agent402-dev/pay-server/evm';
-import { type PaidRoute, paidRouteHandler, plainPriceText, storageLedger, withPlainPriceMessage } from '@agent402-dev/pay-server/route';
-import { presentSignatures } from '@agent402-dev/pay-server/x402';
+import { SOLANA_MAINNET, USDC_MAINNET, type ChainReader, type ChainTx, type LedgerEntry } from '@bondprobe/pay-server';
+import { clearSupportedCache } from '@bondprobe/pay-server/x402';
+import { ataOf, SPL_TOKEN } from '@bondprobe/pay-server/chain';
+import { BASE_MAINNET, BASE_SEPOLIA, BASE_USDC } from '@bondprobe/pay-server/evm';
+import { type PaidRoute, paidRouteHandler, plainPriceText, storageLedger, withPlainPriceMessage } from '@bondprobe/pay-server/route';
+import { presentSignatures } from '@bondprobe/pay-server/x402';
 
 /** 185: a settled transaction carries the buyer's own signature (the gate checks it); the fake facilitator records it here */
 let lastBuyerSigs: string[] = [];

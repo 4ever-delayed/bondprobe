@@ -1,9 +1,9 @@
 {
-  "name": "@agent402-dev/ai-sdk-tools",
+  "name": "@bondprobe/ai-sdk-tools",
   "version": "0.1.3",
   "private": true,
   "description": "AI SDK tool that checks an x402 endpoint's 402 answer before an agent pays: format, price, network, payTo and resource URL. Read only, nothing is signed or paid.",
-  "author": "Agent402",
+  "author": "BondProbe",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
@@ -22,6 +22,6 @@
     "access": "public"
   },
   "dependencies": {
-    "@agent402-dev/pay-server": "0.15.9"
+    "@bondprobe/pay-server": "0.15.9"
   }
 }

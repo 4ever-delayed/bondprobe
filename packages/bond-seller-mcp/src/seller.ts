@@ -3,9 +3,9 @@
 // deadline and delivers a failure (neutral outcome), so the bond is not lost while this process keeps running.
 import { readFileSync } from 'node:fs';
 import { Keypair } from '@solana/web3.js';
-import * as bond from '@agent402-dev/bond-client';
-import { bondJobService, createBondSeller, JobPending, type BondJobStore } from '@agent402-dev/pay-server/bond';
-import { bondJobServiceV2, createBondSellerV2 } from '@agent402-dev/pay-server/bond-v2';
+import * as bond from '@bondprobe/bond-client';
+import { bondJobService, createBondSeller, JobPending, type BondJobStore } from '@bondprobe/pay-server/bond';
+import { bondJobServiceV2, createBondSellerV2 } from '@bondprobe/pay-server/bond-v2';
 import { PublicKey } from '@solana/web3.js';
 import nacl from 'tweetnacl';
 import type { SellerConfig } from './config.js';

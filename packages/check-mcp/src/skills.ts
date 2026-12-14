@@ -8,7 +8,7 @@ export const SKILLS_EXTENSION = 'io.modelcontextprotocol/skills';
 
 const TOKEN_FACTS = `---
 name: token-facts
-description: Look up on-chain facts about a Solana token mint with @agent402-dev/check-mcp (authorities, Token-2022 extensions, holders, liquidity locks, early buys) and report them with evidence addresses. Use when the user asks who controls a token, what extensions it has, or how its supply is held.
+description: Look up on-chain facts about a Solana token mint with @bondprobe/check-mcp (authorities, Token-2022 extensions, holders, liquidity locks, early buys) and report them with evidence addresses. Use when the user asks who controls a token, what extensions it has, or how its supply is held.
 ---
 
 # Report token facts with check-mcp

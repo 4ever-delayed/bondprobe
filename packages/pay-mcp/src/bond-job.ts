@@ -1,7 +1,7 @@
-// Agent402 Bond Job Protocol v1, buyer side: quote → start (open the deal) → result (fetch the delivered work).
+// BondProbe Bond Job Protocol v1, buyer side: quote → start (open the deal) → result (fetch the delivered work).
 // Nothing from the seller's server is trusted: the quote, the terms it reports and the terms inside the transaction must agree,
 // and bond_open's own checks (rebuild and compare, policy, human confirmation) still run before anything is signed.
-import { checkJobQuote, checkJobTerms, deliverMessage, JOB_MAX_INPUT, type JobOpen, type JobQuote, termsMatchQuote, toBase64 } from '@agent402-dev/bond-client/job';
+import { checkJobQuote, checkJobTerms, deliverMessage, JOB_MAX_INPUT, type JobOpen, type JobQuote, termsMatchQuote, toBase64 } from '@bondprobe/bond-client/job';
 import { BOND_PROGRAM, bondDealStatus } from './bond.js';
 import { balanceFitsDaily, bondAsset, bondOpen, type BondSignDeps, fmt, priceCapCheck } from './bond-sign.js';
 import { dealPda, decodeOpenData, parseTx } from './bond-tx.js';
@@ -25,7 +25,7 @@ async function getJson(d: BondJobDeps, url: string, init?: RequestInit, ms = 30_
 export function evaluate(d: BondJobDeps, q: JobQuote): string[] {
   const out: string[] = [];
   const price = BigInt(q.price), bondAmt = BigInt(q.sellerBond), dep = BigInt(q.buyerDeposit);
-  if (q.program !== BOND_PROGRAM) out.push('not the Agent402 Bond program');
+  if (q.program !== BOND_PROGRAM) out.push('not the BondProbe Bond program');
   const ba = bondAsset(d.policy, d.bond, q.mint);
   if ('refused' in ba) return [...out, ...ba.refused];
   const a = ba.asset;
@@ -92,7 +92,7 @@ export async function bondJobStart(d: BondJobDeps, url: string, input: string) {
   try {
     const p = parseTx(Uint8Array.from(Buffer.from(o.transaction, 'base64')));
     const dec = p.instructions.length === 1 ? decodeOpenData(p.instructions[0].data) : null;
-    if (!dec) reasons.push('open: the transaction is not a single Agent402 Bond open');
+    if (!dec) reasons.push('open: the transaction is not a single BondProbe Bond open');
     else {
       const t = dec.terms;
       const same = String(t.price) === o.terms.price && String(t.sellerBond) === o.terms.sellerBond && String(t.buyerDeposit) === o.terms.buyerDeposit

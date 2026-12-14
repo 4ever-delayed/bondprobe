@@ -1,4 +1,4 @@
-// @agent402-dev/pay-mcp: policy (reject all by default), human confirmation, payment history, attack scenarios (unit). Real signing is checked in a local Surfpool rehearsal (dev repository)
+// @bondprobe/pay-mcp: policy (reject all by default), human confirmation, payment history, attack scenarios (unit). Real signing is checked in a local Surfpool rehearsal (dev repository)
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,19 +9,19 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { encodePaymentRequiredHeader, encodePaymentResponseHeader } from '@x402/core/http';
 import type { PaymentRequirements } from '@x402/core/types';
-import { createAgent, type ConfirmAnswer } from '@agent402-dev/pay-mcp/agent';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { A402_DEPRECATION_WARNING, domainCheck, evaluate, resolveResourceUrl, NETWORKS, policyFromEnv, PREQ_MAINNET_MINT as PAY_MCP_PREQ_MINT, symbolOf, type PolicyEnv } from '@agent402-dev/pay-mcp/policy';
-import { createPayServer } from '@agent402-dev/pay-mcp/tools';
-import { csvField, historyToCsv, CSV_COLUMNS } from '@agent402-dev/pay-mcp/csv';
-import { initWallet } from '@agent402-dev/pay-mcp/init';
-import { nearLimits } from '@agent402-dev/pay-mcp/policy';
-import { RECEIPT_HEADER } from '@agent402-dev/pay-mcp/receipt';
-import { receiptSignerFromBytes, sha256Hex, signReceipt } from '@agent402-dev/pay-server/receipt';
-import { signRegistration } from '@agent402-dev/pay-server/registration';
-import { decodeStreamflow, JUPITER_LOCK_PROGRAM, readLock, STREAMFLOW_PROGRAM, streamflowLockedAt, streamflowNotFixed, type AccountsFetcher } from '@agent402-dev/pay-mcp/locks';
-import { formatUnits, withSmallest } from '@agent402-dev/pay-mcp/units';
-import type { Wallet } from '@agent402-dev/pay-mcp/wallet';
+import { createAgent, type ConfirmAnswer } from '@bondprobe/pay-mcp/agent';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { A402_DEPRECATION_WARNING, domainCheck, evaluate, resolveResourceUrl, NETWORKS, policyFromEnv, PREQ_MAINNET_MINT as PAY_MCP_PREQ_MINT, symbolOf, type PolicyEnv } from '@bondprobe/pay-mcp/policy';
+import { createPayServer } from '@bondprobe/pay-mcp/tools';
+import { csvField, historyToCsv, CSV_COLUMNS } from '@bondprobe/pay-mcp/csv';
+import { initWallet } from '@bondprobe/pay-mcp/init';
+import { nearLimits } from '@bondprobe/pay-mcp/policy';
+import { RECEIPT_HEADER } from '@bondprobe/pay-mcp/receipt';
+import { receiptSignerFromBytes, sha256Hex, signReceipt } from '@bondprobe/pay-server/receipt';
+import { signRegistration } from '@bondprobe/pay-server/registration';
+import { decodeStreamflow, JUPITER_LOCK_PROGRAM, readLock, STREAMFLOW_PROGRAM, streamflowLockedAt, streamflowNotFixed, type AccountsFetcher } from '@bondprobe/pay-mcp/locks';
+import { formatUnits, withSmallest } from '@bondprobe/pay-mcp/units';
+import type { Wallet } from '@bondprobe/pay-mcp/wallet';
 
 const pk = () => Keypair.generate().publicKey.toBase58();
 const TRUSTED = pk();
@@ -458,7 +458,7 @@ describe('PREQ switch: empty mint is an error, A402 (v1) only when enabled expli
   it('allowing A402 explicitly → warning at start + warning in payment results (no silent A402 payment)', async () => {
     const env = { ...BASE, X402_ALLOWED_ASSETS: 'USDC,A402', X402_MAX_A402_ATOMIC: '10000000', X402_MAX_A402_PER_DAY_ATOMIC: '100000000' };
     expect(policyFromEnv(env).warnings).toEqual([A402_DEPRECATION_WARNING]);
-    expect(A402_DEPRECATION_WARNING).toContain('A402 (v1) is deprecated and no longer supported; use PREQ.');
+    expect(A402_DEPRECATION_WARNING).toContain('A402 (v1) is deprecated and no longer supported; pay in USDC.');
     const t = agentWith(env, { [`${HOST}/paid`]: (r: Request) => (r.headers.get('payment-signature') ? paidOk() : r402([req({ asset: A402, amount: '5000000' })])) });
     const r = await t.agent.payAndFetch({ url: `https://${HOST}/paid` });
     expect(r).toMatchObject({ result: 'paid', payment: { asset: 'A402' }, warnings: [A402_DEPRECATION_WARNING] });
@@ -467,7 +467,7 @@ describe('PREQ switch: empty mint is an error, A402 (v1) only when enabled expli
   it('if A402 is not allowed, the rejection reason includes the deprecation notice', async () => {
     const t = agentWith(BASE, { [`${HOST}/paid`]: () => r402([req({ asset: A402, amount: '5' })]) });
     const r = await t.agent.payAndFetch({ url: `https://${HOST}/paid` });
-    expect(r.reasons!.join(' ')).toMatch(/asset_not_allowed: A402 .*deprecated; use PREQ/);
+    expect(r.reasons!.join(' ')).toMatch(/asset_not_allowed: A402 .*deprecated; pay in USDC/);
     expect(t.wallet.n).toBe(0);
   });
   it('when both USDC and PREQ are offered, USDC by default; PREQ if X402_PAY_WITH=PREQ', async () => {
@@ -799,7 +799,7 @@ describe('Skills over MCP (io.modelcontextprotocol/skills)', async () => {
 });
 
 describe('formElicitationSupported', async () => {
-  const { formElicitationSupported } = await import('@agent402-dev/pay-mcp/tools');
+  const { formElicitationSupported } = await import('@bondprobe/pay-mcp/tools');
   it('treats an empty capability as form mode and url-only as no form', () => {
     expect(formElicitationSupported(undefined)).toBe(false);
     expect(formElicitationSupported({})).toBe(true);

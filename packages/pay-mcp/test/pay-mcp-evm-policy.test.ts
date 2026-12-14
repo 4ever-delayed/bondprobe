@@ -1,7 +1,7 @@
 // Base (EVM) pre-sign checks (packages/pay-mcp/src/evm-policy.ts). Pure functions; nothing is signed here.
 import { describe, expect, it } from 'vitest';
 import type { PaymentRequirements } from '@x402/core/types';
-import { authorizationMatches, checkEvmRequirement, EVM_USDC, evmNetworkFor, normalizePayTo } from '@agent402-dev/pay-mcp/evm-policy';
+import { authorizationMatches, checkEvmRequirement, EVM_USDC, evmNetworkFor, normalizePayTo } from '@bondprobe/pay-mcp/evm-policy';
 
 const PAY_TO = '0x1111111111111111111111111111111111111111';
 const base = (over: Partial<PaymentRequirements> = {}): PaymentRequirements => ({

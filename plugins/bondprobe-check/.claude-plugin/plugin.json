@@ -1,0 +1,18 @@
+{
+  "name": "bondprobe-check",
+  "displayName": "BondProbe Check",
+  "description": "Free facts with evidence addresses about a Solana token mint: authorities, Token-2022 extensions, holders, liquidity locks. No ratings, not investment advice. Includes the token-facts skill.",
+  "author": {
+    "name": "BondProbe",
+    "url": "https://github.com/bondprobe"
+  },
+  "homepage": "https://github.com/bondprobe/bondprobe/tree/main/packages/check-mcp",
+  "repository": "https://github.com/bondprobe/bondprobe",
+  "license": "Apache-2.0",
+  "keywords": [
+    "solana",
+    "token",
+    "onchain-data",
+    "mcp"
+  ]
+}

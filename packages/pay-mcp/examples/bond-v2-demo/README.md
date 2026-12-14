@@ -1,6 +1,6 @@
 # Try it: the seller does not deliver, and the agent gets its deposit back plus the seller's bond
 
-This runs the same scene as the Agent402 Bond v2 mainnet demo on your machine, against a local fork of Solana mainnet.
+This runs the same scene as the BondProbe Bond v2 mainnet demo on your machine, against a local fork of Solana mainnet.
 The fork fetches the Bond v2 program as currently deployed on mainnet (`Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev`),
 with its config and USDC counter; the script stops if any of them is missing.
 No real funds: the script creates throwaway wallets and funds them on the fork. Nothing is sent to mainnet, and the
@@ -19,8 +19,8 @@ mainnet accounts (it sends nothing).
 
 ## Run
 ```
-git clone https://github.com/agent402-dev/agent402-toolkit
-cd agent402-toolkit && npm install
+git clone https://github.com/bondprobe/bondprobe
+cd bondprobe && npm install
 npx tsx packages/pay-mcp/examples/bond-v2-demo/demo.ts
 ```
 
@@ -28,7 +28,7 @@ npx tsx packages/pay-mcp/examples/bond-v2-demo/demo.ts
 0. A plan section: the demo terms are checked against the program rules and the live mainnet caps (read from the fork).
 1. A demo seller (run by the script) quotes a job: price 2.5 USDC, seller bond 0.5 USDC, buyer deposit 0.2 USDC,
    delivery within 300 seconds, then a one-hour grace period.
-2. The buyer agent uses the real `@agent402-dev/pay-mcp` tools (`bond_v2_quote`, `bond_v2_start`) over MCP. The purchase
+2. The buyer agent uses the real `@bondprobe/pay-mcp` tools (`bond_v2_quote`, `bond_v2_start`) over MCP. The purchase
    confirmation your MCP host would show is printed. The deposit and the seller bond are locked in the deal account on chain.
 3. The seller never delivers. Before the deadline the buyer tool refuses to settle.
 4. The script moves the fork clock past `deliver_by + grace` (on mainnet this is a real wait of about 65 minutes).
@@ -48,7 +48,7 @@ Three terminals, all from the repository root:
    demo seller as above and then waits instead of playing the scene)
 3. your agent
 
-Terminal 2 prints a JSON block `{"mcpServers": {"agent402-pay": {"command": "npx", "args": ["tsx", "<absolute path to pay-mcp src/server.ts>"], "env": {...}}}}`
+Terminal 2 prints a JSON block `{"mcpServers": {"bondprobe-pay": {"command": "npx", "args": ["tsx", "<absolute path to pay-mcp src/server.ts>"], "env": {...}}}}`
 and the path of the same JSON file in a temp folder. Pass `command`, `args` and `env` unchanged to your framework's stdio MCP
 client (for example `StdioServerParameters` / `MultiServerMCPClient`). The env points at a throwaway buyer key file in that temp
 folder; it is created and deleted by the demo, so do not copy it anywhere or commit it.
@@ -81,7 +81,7 @@ Tools your agent calls, all against the demo seller `http://127.0.0.1:8791`:
 - Ctrl+C (or `POST http://127.0.0.1:8791/stop`) stops the seller and deletes the throwaway key.
 
 ## On mainnet
-The same steps with two Agent402 demo wallets (both sides run by Agent402): transaction links on the demo page.
+The same steps with two BondProbe demo wallets (both sides run by BondProbe): transaction links on the demo page.
 Run locally, the script prints fork transaction signatures (they do not exist on mainnet).
 
 Bond v2 caps on mainnet as of 2026-12-05: 100 USDC per deal, 2,000 USDC in total; the demo prints the live caps. Internal review only, not independently audited.

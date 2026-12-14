@@ -1,4 +1,4 @@
-# @agent402-dev/langchain-tools
+# @bondprobe/langchain-tools
 
 A pre-pay check for [LangChain.js](https://js.langchain.com) agents that call x402 paid APIs.
 
@@ -9,14 +9,14 @@ Use it before any tool that pays, and do not pay when `fixes > 0` or when `fixes
 ## Install
 
 ```sh
-npm install @agent402-dev/langchain-tools @langchain/core zod
+npm install @bondprobe/langchain-tools @langchain/core zod
 ```
 
 `@langchain/core` (1.x) and `zod` (3.25 or 4) are peer dependencies; add `langchain` too if you use `createAgent` as below.
 
 ```ts
 import { createAgent } from 'langchain';
-import { check402Tool } from '@agent402-dev/langchain-tools';
+import { check402Tool } from '@bondprobe/langchain-tools';
 
 const agent = createAgent({
   model: 'openai:gpt-5-mini',
@@ -62,7 +62,7 @@ The model reads the result as JSON text. The same object is the `ToolMessage` `a
 
 Refused before any request: non-https URLs, IP addresses, private names (`localhost`, `.internal`, `.local`, ...), non-default ports, URLs with a user name or password. Redirects are not followed.
 
-`runCheck402({ url, method?, body? }, options)` runs the same check without LangChain. The check is shared with [`@agent402-dev/ai-sdk-tools`](../ai-sdk-tools).
+`runCheck402({ url, method?, body? }, options)` runs the same check without LangChain. The check is shared with [`@bondprobe/ai-sdk-tools`](../ai-sdk-tools).
 
 ## What this does not do
 

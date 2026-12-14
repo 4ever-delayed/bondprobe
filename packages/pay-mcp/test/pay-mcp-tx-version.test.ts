@@ -1,6 +1,6 @@
-// @agent402-dev/pay-mcp rpcReadTx (verify_receipt on chain): asks for version-1 transactions and drops to 0 on older nodes.
+// @bondprobe/pay-mcp rpcReadTx (verify_receipt on chain): asks for version-1 transactions and drops to 0 on older nodes.
 import { describe, expect, it } from 'vitest';
-import { rpcReadTx } from '@agent402-dev/pay-mcp/verify-receipt';
+import { rpcReadTx } from '@bondprobe/pay-mcp/verify-receipt';
 
 function node(answer: (v: number) => { result?: unknown; error?: { message: string } }) {
   const asked: number[] = [];

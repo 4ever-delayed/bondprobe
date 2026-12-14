@@ -11,11 +11,11 @@ import { describe, expect, it } from 'vitest';
 import { encodePaymentRequiredHeader } from '@x402/core/http';
 import type { PaymentRequirements } from '@x402/core/types';
 import { generatePrivateKey } from 'viem/accounts';
-import { createAgent } from '@agent402-dev/pay-mcp/agent';
-import { evmConfigFromEnv } from '@agent402-dev/pay-mcp/evm-config';
-import { evmWalletFromKey } from '@agent402-dev/pay-mcp/evm-wallet';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { NETWORKS, policyFromEnv, type PolicyEnv } from '@agent402-dev/pay-mcp/policy';
+import { createAgent } from '@bondprobe/pay-mcp/agent';
+import { evmConfigFromEnv } from '@bondprobe/pay-mcp/evm-config';
+import { evmWalletFromKey } from '@bondprobe/pay-mcp/evm-wallet';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { NETWORKS, policyFromEnv, type PolicyEnv } from '@bondprobe/pay-mcp/policy';
 
 const HOST = 'api.good.test';
 const URL_ = `https://${HOST}/paid`;

@@ -1,9 +1,9 @@
 // Seller settings from environment variables. Amounts are decimals in the deal asset (USDC by default, or PREQ), kept in smallest units.
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { checkBondTerms, type BondTermsConfig } from '@agent402-dev/pay-server/bond';
-import { checkBondTermsV2, type BondTermsV2Config } from '@agent402-dev/pay-server/bond-v2';
-import { BOND_V2_DEPLOYED } from '@agent402-dev/bond-client/v2';
+import { checkBondTerms, type BondTermsConfig } from '@bondprobe/pay-server/bond';
+import { checkBondTermsV2, type BondTermsV2Config } from '@bondprobe/pay-server/bond-v2';
+import { BOND_V2_DEPLOYED } from '@bondprobe/bond-client/v2';
 
 export const DEFAULT_STORE = join(homedir(), '.agent402', 'seller-jobs.json');
 

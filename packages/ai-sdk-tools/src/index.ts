@@ -1,9 +1,9 @@
-// @agent402-dev/ai-sdk-tools — a pre-pay check for AI SDK agents (queue 394, plan 136 ④).
+// @bondprobe/ai-sdk-tools — a pre-pay check for AI SDK agents (queue 394, plan 136 ④).
 // check402Tool() returns a tool object for `generateText({ tools: { check402: check402Tool() } })`.
 // Read only: one HTTP request to the URL without a payment header (redirects not followed); nothing is signed or paid, no key is read.
 // The tool object is the plain { description, inputSchema, execute } shape the AI SDK's tool() helper returns, so this package does not import 'ai'.
 import { z } from 'zod';
-import { check402UrlWithPrices, type Finding } from '@agent402-dev/pay-server/check402';
+import { check402UrlWithPrices, type Finding } from '@bondprobe/pay-server/check402';
 
 export interface Check402ToolOptions {
   /** Per-request timeout in milliseconds (default 15000) */

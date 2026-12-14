@@ -1,4 +1,4 @@
-// Optional `extensions.bond` in the 402: tells a buyer that this seller works with an Agent402 Bond v2 (standby-style) bond,
+// Optional `extensions.bond` in the 402: tells a buyer that this seller works with a BondProbe Bond v2 (standby-style) bond,
 // where to read it on chain, which failure is paid out automatically, and the most a buyer can recover per call.
 // Off when unset: the 402 stays byte-for-byte the same. A claim only: buyers must check the chain themselves (pay-mcp does),
 // never take it on trust. Prices, accepted assets, limits and payment checks are unchanged. Internal review only, not independently audited.

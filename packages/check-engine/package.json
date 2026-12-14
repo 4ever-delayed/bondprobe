@@ -1,9 +1,9 @@
 {
-  "name": "@agent402-dev/check-engine",
+  "name": "@bondprobe/check-engine",
   "version": "0.2.1",
   "private": true,
   "description": "Factual on-chain checks for Solana token mints: authorities, Token-2022 extensions, holder concentration, liquidity locks, operator locks, early buys. Facts and evidence addresses only.",
-  "author": "Agent402",
+  "author": "BondProbe",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {

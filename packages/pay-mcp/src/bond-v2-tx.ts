@@ -1,4 +1,4 @@
-// Agent402 Bond v2 instructions and Deal decoding without web3.js (same layout as @agent402-dev/bond-client/v2, checked in tests).
+// BondProbe Bond v2 instructions and Deal decoding without web3.js (same layout as @bondprobe/bond-client/v2, checked in tests).
 // Every builder takes the v2 program id: it comes from a code constant (or a local test override), never from a server.
 import { getAddressDecoder, getAddressEncoder, getProgramDerivedAddress, type Address } from '@solana/kit';
 import type { Ix, Meta } from './bond-tx.js';

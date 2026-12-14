@@ -1,4 +1,4 @@
-// @agent402-dev/pay-server — public API
+// @bondprobe/pay-server — public API
 // Payment tokens: USDC + PREQ. A402 (v1) is deprecated (A402_MAINNET and config.a402 only when used explicitly, with a warning)
 export {
   createPaymentGate, isFacilitatorSideFailure, KNOWN_FACILITATORS, SOLANA_MAINNET, SOLANA_DEVNET, USDC_MAINNET, PREQ_MAINNET, A402_MAINNET,

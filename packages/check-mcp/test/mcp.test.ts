@@ -1,11 +1,11 @@
-// @agent402-dev/check-mcp (free): token_check_summary (hosted) + token_check (local sections 1 to 8 with your RPC)
+// @bondprobe/check-mcp (free): token_check_summary (hosted) + token_check (local sections 1 to 8 with your RPC)
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { createServer, type ToolDeps } from '@agent402-dev/check-mcp/tools';
-import { guardrailViolations } from '@agent402-dev/check-engine/guardrail';
-import type { AccountFetcher } from '@agent402-dev/check-engine/summary';
+import { createServer, type ToolDeps } from '@bondprobe/check-mcp/tools';
+import { guardrailViolations } from '@bondprobe/check-engine/guardrail';
+import type { AccountFetcher } from '@bondprobe/check-engine/summary';
 
 const MINT = 'GC8VRpVFheTb8Ep53MihEDfLmTfFR5TEP4B2eGG6ny5X';
 const fx = JSON.parse(readFileSync(new URL('../../check-engine/test/fixtures/A402.json', import.meta.url), 'utf8')) as {
@@ -45,10 +45,10 @@ describe('MCP tool list (free)', () => {
   });
   it('the package does not depend on payment code (no pay-mcp or x402 dependency)', () => {
     const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-    expect(Object.keys(pkg.dependencies)).not.toContain('@agent402-dev/pay-mcp');
+    expect(Object.keys(pkg.dependencies)).not.toContain('@bondprobe/pay-mcp');
     expect(Object.keys(pkg.dependencies).some((k) => k.startsWith('@x402/'))).toBe(false);
     for (const f of ['tools.ts', 'server.ts']) {
-      expect(readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8')).not.toMatch(/@agent402-dev\/pay-mcp|a402-pay-mcp|@x402\//);
+      expect(readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8')).not.toMatch(/@bondprobe\/pay-mcp|bondprobe-pay-mcp|@x402\//);
     }
   });
 });
@@ -148,7 +148,7 @@ describe('check-mcp README matches the server', () => {
   it('Try it in one minute: no key or RPC in the command, and the named tool exists', async () => {
     const tryIt = section('Try it in one minute');
     const cmd = tryIt.match(/^claude mcp add .+$/m)?.[0] ?? '';
-    expect(cmd).toBe('claude mcp add a402-check -- npx -y @agent402-dev/check-mcp');
+    expect(cmd).toBe('claude mcp add a402-check -- npx -y @bondprobe/check-mcp');
     expect(cmd).not.toMatch(/-e |RPC|KEY/);
     const asked = tryIt.match(/\*\*"Run (\w+) on (\w+)"\*\*/);
     const names = new Set((await (await server()).listTools()).tools.map((t) => t.name));
@@ -175,7 +175,7 @@ describe('check-mcp llms-install.md (install guide for agents)', () => {
   });
   it('server entry has no key or RPC; env names and error codes exist in the code', () => {
     const blocks = [...guide.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => m[1]);
-    expect(JSON.parse(blocks[0]).mcpServers['a402-check']).toEqual({ command: 'npx', args: ['-y', '@agent402-dev/check-mcp'] });
+    expect(JSON.parse(blocks[0]).mcpServers['a402-check']).toEqual({ command: 'npx', args: ['-y', '@bondprobe/check-mcp'] });
     for (const v of guide.match(/\bA402_[A-Z_]+/g) ?? []) expect(src).toContain(v);
     for (const code of ['rpc_not_configured', 'upstream_unavailable']) expect(src).toContain(code);
   });

@@ -1,4 +1,4 @@
-# Rebuilds the Agent402 Bond programs (v1 and v2) from this repository and compares them with the code deployed on mainnet.
+# Rebuilds the BondProbe Bond programs (v1 and v2) from this repository and compares them with the code deployed on mainnet.
 # Read only: deploys nothing and uses no secrets. Runs on demand (Actions → Verify build → Run workflow) or on a verify-* tag.
 #   1. The documented v1 recipe (Agave 4.4.1, platform-tools v1.58) → sha256 against the on-chain code.
 #   2. solana-verify (deterministic Docker build) → hash against the on-chain hash. v1 was not built this way, so a
@@ -65,7 +65,7 @@ jobs:
           [ "$authority" = "none" ] || { echo "::error::upgrade authority is not none"; exit 1; }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: agent402_bond_v2-recipe
+          name: bondprobe_bond_v2-recipe
           path: programs-v2/target/deploy/agent402_bond_v2.so
 
   recipe:
@@ -96,7 +96,7 @@ jobs:
           [ "$onchain" = "$EXPECTED_SHA256" ] || { echo "on-chain code differs from the published hash"; exit 1; }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: agent402_bond-recipe
+          name: bondprobe_bond-recipe
           path: programs/target/deploy/agent402_bond.so
 
   solana-verify:

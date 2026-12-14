@@ -8,9 +8,9 @@ Useful in a report: the package and version (or the program address), what an at
 
 ## Scope
 
-- npm packages under `@agent402-dev` published from this repository
-- the Agent402 Bond v2 program `Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev` (no upgrade authority: a fix ships as a new program and new tool releases)
+- npm packages under `@bondprobe` published from this repository
+- the BondProbe Bond v2 program `Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev` (no upgrade authority: a fix ships as a new program and new tool releases)
 
 Out of scope: third-party sellers, facilitators and RPC providers; denial of service by volume alone; findings that need a compromised machine or key.
 
-Agent402 has had internal review only and has not been independently audited ([Bond v2 internal review](docs/bond/INTERNAL-REVIEW-v2.md)).
+BondProbe has had internal review only and has not been independently audited ([Bond v2 internal review](docs/bond/INTERNAL-REVIEW-v2.md)).

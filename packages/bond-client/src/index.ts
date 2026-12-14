@@ -1,5 +1,5 @@
 /**
- * Agent402 performance bond: instruction builders (beta).
+ * BondProbe performance bond: instruction builders (beta).
  *
  * The program never judges quality. Outcomes come only from signatures and
  * the on-chain clock. Settlement records the outcome; each side then claims

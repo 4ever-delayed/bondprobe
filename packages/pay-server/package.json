@@ -1,13 +1,13 @@
 {
-  "name": "@agent402-dev/pay-server",
+  "name": "@bondprobe/pay-server",
   "version": "0.15.9",
   "private": true,
   "description": "Server-side helpers for x402 on Solana and Base: accept USDC (and PREQ on Solana) via standard facilitators, with a median daily rate and liquidity guards for tokens.",
-  "author": "Agent402",
+  "author": "BondProbe",
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
-    "agent402-pay-server": "./src/cli.ts"
+    "bondprobe-pay-server": "./src/cli.ts"
   },
   "exports": {
     ".": "./src/index.ts",
@@ -17,7 +17,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@agent402-dev/bond-client": "0.4.2",
+    "@bondprobe/bond-client": "0.4.2",
     "@solana/web3.js": "^1.98.0",
     "@x402/core": "2.31.0",
     "@x402/evm": "2.31.0",

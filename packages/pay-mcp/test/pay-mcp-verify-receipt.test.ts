@@ -4,10 +4,10 @@ import { Keypair } from '@solana/web3.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createHash } from 'node:crypto';
-import { receiptSignerFromBytes, signReceipt } from '@agent402-dev/pay-server';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
-import { verifyReceipt, type ChainTx } from '@agent402-dev/pay-mcp/verify-receipt';
-import { createPayServer } from '@agent402-dev/pay-mcp/tools';
+import { receiptSignerFromBytes, signReceipt } from '@bondprobe/pay-server';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
+import { verifyReceipt, type ChainTx } from '@bondprobe/pay-mcp/verify-receipt';
+import { createPayServer } from '@bondprobe/pay-mcp/tools';
 
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', PAY_TO = '3re9JiNpwbf3y4c4ywT1mDRnVVHfHss14Pq2xaTaTGYH', BUYER = 'Buyer1111111111111111111111111111111111111';
 const TX = '5'.repeat(88);

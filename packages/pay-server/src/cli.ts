@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @agent402-dev/pay-server command line: register (signed seller registration), check (read your 402 like a buyer, no wallet). The library itself is used from code (createPaymentGate).
+// @bondprobe/pay-server command line: register (signed seller registration), check (read your 402 like a buyer, no wallet). The library itself is used from code (createPaymentGate).
 import { writeFileSync } from 'node:fs';
 import { buildRegistration, REGISTER_HELP } from './register.js';
 import { CHECK_HELP, check402UrlWithPrices, checkDiscoveryUrl, errorJson, findingsJson, formatFindings, parseCheckArgs, requestFailedMessage, wantsCheckHelp } from './check402.js';

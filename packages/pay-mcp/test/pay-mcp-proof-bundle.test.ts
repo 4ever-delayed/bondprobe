@@ -1,10 +1,10 @@
 // pay-mcp proof bundle (D2): one verifiable JSON per payment (policy hash, pre-check, payment, seller receipt). Read only.
 import { describe, expect, it } from 'vitest';
 import { Keypair } from '@solana/web3.js';
-import { receiptSignerFromBytes, signReceipt } from '@agent402-dev/pay-server';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
-import { buildProofBundle, canonicalJson, policyHash, verifyProofBundle } from '@agent402-dev/pay-mcp/proof-bundle';
-import type { ChainTx } from '@agent402-dev/pay-mcp/verify-receipt';
+import { receiptSignerFromBytes, signReceipt } from '@bondprobe/pay-server';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
+import { buildProofBundle, canonicalJson, policyHash, verifyProofBundle } from '@bondprobe/pay-mcp/proof-bundle';
+import type { ChainTx } from '@bondprobe/pay-mcp/verify-receipt';
 
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', PAY_TO = '3re9JiNpwbf3y4c4ywT1mDRnVVHfHss14Pq2xaTaTGYH';
 const NET = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp', TX = '5'.repeat(88), URL_ = 'https://api.example.com/x402/job?w=1';

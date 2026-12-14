@@ -1,4 +1,4 @@
-// External API of @agent402-dev/pay-server: createPaymentGate(config).withPayment(handler)
+// External API of @bondprobe/pay-server: createPaymentGate(config).withPayment(handler)
 // Standard Request → Response. Works as is on Cloudflare Workers, Node 20+ (fetch API), Hono, etc.
 //
 // Order: 402 → (payment header) match requirements and verify with the official server → handler (time limit) → settle only on success (<400) → recheck on-chain
@@ -57,7 +57,7 @@ export const SOLANA_DEVNET = 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1';
 export const USDC_MAINNET: Asset = { symbol: 'USDC', mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', decimals: 6, tokenProgram: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' };
 /** PREQ (Token-2022, 6 decimals). The mint is PREQ_MAINNET_MINT in preq.ts; if empty, createPaymentGate stops with an error */
 export const PREQ_MAINNET: Asset = { symbol: 'PREQ', mint: PREQ_MAINNET_MINT, decimals: PREQ_DECIMALS, tokenProgram: PREQ_TOKEN_PROGRAM };
-/** @deprecated A402 (v1) is deprecated. Use PREQ_MAINNET. Enabling it explicitly with config.a402 prints a warning */
+/** @deprecated A402 (v1) is deprecated. Use USDC_MAINNET. Enabling it explicitly with config.a402 prints a warning */
 export const A402_MAINNET: Asset = { symbol: 'A402', mint: 'GC8VRpVFheTb8Ep53MihEDfLmTfFR5TEP4B2eGG6ny5X', decimals: 6, tokenProgram: 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' };
 
 export interface GateConfig {
@@ -70,8 +70,8 @@ export interface GateConfig {
   /** Only when accepting PREQ. If rate() is off or fails, that request does not offer PREQ. Errors if asset.mint is empty */
   preq?: TokenPayment;
   /**
-    * @deprecated A402 (v1) is deprecated; use PREQ. Not in the defaults.
-    * Accepted only when set explicitly, and createPaymentGate prints a warning ("A402 (v1) is deprecated and no longer supported; use PREQ.")
+    * @deprecated A402 (v1) is deprecated. Not in the defaults.
+    * Accepted only when set explicitly, and createPaymentGate prints a warning ("A402 (v1) is deprecated and no longer supported; pay in USDC.")
    */
   a402?: TokenPayment;
   /** Warning output (default console.warn) */
@@ -109,7 +109,7 @@ export interface GateConfig {
     * Describes the route only; prices, limits and payment checks are unchanged
    */
   discovery?: DiscoveryConfig;
-  /** Optional `extensions.bond` (see @agent402-dev/pay-server/bond-ext). Unset = 402 unchanged; a claim only, payment checks unchanged */
+  /** Optional `extensions.bond` (see @bondprobe/pay-server/bond-ext). Unset = 402 unchanged; a claim only, payment checks unchanged */
   bond?: BondExtensionConfig;
 }
 
@@ -147,7 +147,7 @@ export function createPaymentGate(c: GateConfig): PaymentGate {
   if (c.preq) {
     if (c.preq.asset.symbol !== 'PREQ') throw new Error(`config.preq.asset.symbol must be PREQ (got ${c.preq.asset.symbol})`);
     if (!c.preq.asset.mint) {
-      throw new Error('PREQ mint is not set: PREQ payments cannot be enabled yet. Fill PREQ_MAINNET_MINT in @agent402-dev/pay-server src/preq.ts after the PREQ launch, or pass your own asset (e.g. a devnet mint).');
+      throw new Error('PREQ mint is not set: PREQ payments cannot be enabled yet. Fill PREQ_MAINNET_MINT in @bondprobe/pay-server src/preq.ts after the PREQ launch, or pass your own asset (e.g. a devnet mint).');
     }
   }
   if (c.a402) {

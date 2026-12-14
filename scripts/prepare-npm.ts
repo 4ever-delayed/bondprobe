@@ -1,6 +1,6 @@
 // Build the npm packages into out/npm/<package> with tsc (pay-mcp is then bundled with esbuild — bundlePayMcp below). Does not publish (the release workflow or a human does).
 // Usage: npx tsx scripts/prepare-npm.ts   then, in each folder: npm pack --dry-run
-// Ten packages (pay-mcp-evm is the Base add-on, built by makeEvmAddon; ai-sdk-tools and langchain-tools are the framework tools; check402 is pay-server's `check` as one file, built by buildCheck402): @agent402-dev/check-engine, check-mcp (depends on the engine), pay-server, pay-mcp, bond-client, bond-seller-mcp (depends on pay-server). Each README is packages/<p>/README.md as is (same file on GitHub and npm).
+// Ten packages (pay-mcp-evm is the Base add-on, built by makeEvmAddon; ai-sdk-tools and langchain-tools are the framework tools; check402 is pay-server's `check` as one file, built by buildCheck402): @bondprobe/check-engine, check-mcp (depends on the engine), pay-server, pay-mcp, bond-client, bond-seller-mcp (depends on pay-server). Each README is packages/<p>/README.md as is (same file on GitHub and npm).
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
@@ -12,16 +12,16 @@ import { buildCheck402 } from './lib/check402-bundle.js';
 const root = resolve('out/npm');
 // Each package's version comes from packages/<dir>/package.json
 const versionOf = (dir: string) => (JSON.parse(readFileSync(`packages/${dir}/package.json`, 'utf8')) as { version: string }).version;
-const REPO_URL = 'git+https://github.com/agent402-dev/agent402-toolkit.git';
+const REPO_URL = 'git+https://github.com/bondprobe/bondprobe.git';
 const common = (dir: string) => ({
   version: versionOf(dir),
-  author: 'Agent402',
+  author: 'BondProbe',
   license: 'Apache-2.0',
   type: 'module',
   engines: { node: '>=20' },
   repository: { type: 'git', url: REPO_URL, directory: `packages/${dir}` },
-  homepage: `https://github.com/agent402-dev/agent402-toolkit/tree/main/packages/${dir}#readme`,
-  bugs: { url: 'https://github.com/agent402-dev/agent402-toolkit/issues' },
+  homepage: `https://github.com/bondprobe/bondprobe/tree/main/packages/${dir}#readme`,
+  bugs: { url: 'https://github.com/bondprobe/bondprobe/issues' },
   publishConfig: { access: 'public' }, // scoped packages are private by default
 });
 const tsconfig = {
@@ -31,7 +31,7 @@ const tsconfig = {
   },
   include: ['src'],
 };
-/** Expose all of dist as subpaths (e.g. @agent402-dev/check-engine/full → dist/full.js) */
+/** Expose all of dist as subpaths (e.g. @bondprobe/check-engine/full → dist/full.js) */
 const allExports = {
   '.': { types: './dist/index.d.ts', default: './dist/index.js' },
   './*': { types: './dist/*.d.ts', default: './dist/*.js' },
@@ -53,7 +53,7 @@ function make(dir: string, pkg: Record<string, unknown>, localDeps: string[] = [
   writeFileSync(join(out, 'package.json'), JSON.stringify({ ...pkg, ...common(dir), files: ['dist', 'README.md', ...(llmsInstall ? ['llms-install.md'] : []), 'LICENSE', 'NOTICE'] }, null, 2) + '\n');
   // Toolkit packages this one depends on: copy their fresh dist into node_modules to compile (not packed)
   for (const d of localDeps) {
-    const nm = join(out, 'node_modules', '@agent402-dev', d);
+    const nm = join(out, 'node_modules', '@bondprobe', d);
     mkdirSync(nm, { recursive: true });
     cpSync(join(root, d, 'package.json'), join(nm, 'package.json'));
     cpSync(join(root, d, 'dist'), join(nm, 'dist'), { recursive: true });
@@ -63,7 +63,7 @@ function make(dir: string, pkg: Record<string, unknown>, localDeps: string[] = [
 }
 const deps = (p: string, map: Record<string, string> = {}) =>
   Object.fromEntries(Object.entries(devDeps(p)).map(([k, v]) => [k, map[k] ?? v]));
-/** Base (EVM) libraries that ship in @agent402-dev/pay-mcp-evm instead of pay-mcp */
+/** Base (EVM) libraries that ship in @bondprobe/pay-mcp-evm instead of pay-mcp */
 const EVM_ADDON_DEPS = ['viem', '@x402/evm'] as const;
 const withoutEvm = (d: Record<string, string>) => Object.fromEntries(Object.entries(d).filter(([k]) => !(EVM_ADDON_DEPS as readonly string[]).includes(k)));
 const evmOnly = (d: Record<string, string>) => Object.fromEntries(Object.entries(d).filter(([k]) => (EVM_ADDON_DEPS as readonly string[]).includes(k)));
@@ -78,20 +78,20 @@ function makeEvmAddon() {
   cpSync('packages/pay-mcp/evm-addon/README.md', join(out, 'README.md'));
   cpSync(existsSync('docs/legal/LICENSE-Apache-2.0.txt') ? 'docs/legal/LICENSE-Apache-2.0.txt' : 'LICENSE', join(out, 'LICENSE'));
   cpSync(existsSync('docs/legal/NOTICE') ? 'docs/legal/NOTICE' : 'NOTICE', join(out, 'NOTICE'));
-  writeFileSync(join(out, 'dist', 'index.js'), `// Version marker only: this package carries viem and @x402/evm for @agent402-dev/pay-mcp's Base path.\nexport const PAY_MCP_EVM_VERSION = '${version}';\n`);
+  writeFileSync(join(out, 'dist', 'index.js'), `// Version marker only: this package carries viem and @x402/evm for @bondprobe/pay-mcp's Base path.\nexport const PAY_MCP_EVM_VERSION = '${version}';\n`);
   writeFileSync(join(out, 'dist', 'index.d.ts'), 'export declare const PAY_MCP_EVM_VERSION: string;\n');
   const { publishConfig, ...rest } = common('pay-mcp');
   writeFileSync(join(out, 'package.json'), JSON.stringify({
-    name: '@agent402-dev/pay-mcp-evm',
-    description: 'Add-on for @agent402-dev/pay-mcp: the Base (EVM) signing libraries, loaded only when Base per-request payments are turned on.',
-    keywords: ['x402', 'base', 'evm', 'usdc', 'mcp', 'agent402'],
+    name: '@bondprobe/pay-mcp-evm',
+    description: 'Add-on for @bondprobe/pay-mcp: the Base (EVM) signing libraries, loaded only when Base per-request payments are turned on.',
+    keywords: ['x402', 'base', 'evm', 'usdc', 'mcp', 'bondprobe'],
     main: './dist/index.js',
     types: './dist/index.d.ts',
     exports: { '.': { types: './dist/index.d.ts', default: './dist/index.js' } },
     dependencies: evmOnly(pmDeps),
-    peerDependencies: { '@agent402-dev/pay-mcp': version },
+    peerDependencies: { '@bondprobe/pay-mcp': version },
     ...rest,
-    homepage: 'https://github.com/agent402-dev/agent402-toolkit/tree/main/packages/pay-mcp#base-evm-per-request-payments-off-by-default',
+    homepage: 'https://github.com/bondprobe/bondprobe/tree/main/packages/pay-mcp#base-evm-per-request-payments-off-by-default',
     publishConfig,
     files: ['dist', 'README.md', 'LICENSE', 'NOTICE'],
   }, null, 2) + '\n');
@@ -99,7 +99,7 @@ function makeEvmAddon() {
 }
 
 make('check-engine', {
-  name: '@agent402-dev/check-engine',
+  name: '@bondprobe/check-engine',
   description: 'Factual on-chain checks for Solana token mints: authorities, Token-2022 extensions, holder concentration, liquidity locks, operator locks, early buys. Facts and evidence addresses only.',
   keywords: ['solana', 'token', 'spl-token', 'token-2022', 'onchain'],
   main: './dist/index.js',
@@ -109,20 +109,20 @@ make('check-engine', {
 });
 
 make('check-mcp', {
-  name: '@agent402-dev/check-mcp',
+  name: '@bondprobe/check-mcp',
   description: 'MCP server (stdio) returning factual on-chain information about Solana token mints, with evidence addresses. Free. No judgments or investment advice.',
   keywords: ['mcp', 'mcp-server', 'solana', 'token', 'token-2022', 'onchain', 'agent-skills', 'claude-code-plugin'],
-  mcpName: 'io.github.agent402-dev/a402-check-mcp', // checked by the MCP Registry (must equal the name in server.json)
-  bin: { 'agent402-check-mcp': './dist/server.js' },
+  mcpName: 'io.github.bondprobe/check-mcp', // checked by the MCP Registry (must equal the name in server.json)
+  bin: { 'bondprobe-check-mcp': './dist/server.js' },
   exports: { './*': { types: './dist/*.d.ts', default: './dist/*.js' } },
-  dependencies: deps('check-mcp', { '@agent402-dev/check-engine': `^${versionOf('check-engine')}` }),
+  dependencies: deps('check-mcp', { '@bondprobe/check-engine': `^${versionOf('check-engine')}` }),
 }, ['check-engine']);
 
 // Bond client: web3.js and spl-token are peers, so the user's instances are used
 const bondPeers = (JSON.parse(readFileSync('packages/bond-client/package.json', 'utf8')) as { peerDependencies: Record<string, string> }).peerDependencies;
 make('bond-client', {
-  name: '@agent402-dev/bond-client',
-  description: 'Instruction builders for the Agent402 Bond Solana program (beta): seller bond and buyer deposit for one deal, outcomes by signatures and the Solana clock. Holds no keys and sends nothing.',
+  name: '@bondprobe/bond-client',
+  description: 'Instruction builders for the BondProbe Bond Solana program (beta): seller bond and buyer deposit for one deal, outcomes by signatures and the Solana clock. Holds no keys and sends nothing.',
   keywords: ['solana', 'escrow', 'bond', 'usdc', 'agent'],
   main: './dist/index.js',
   types: './dist/index.d.ts',
@@ -141,15 +141,15 @@ make('bond-client', {
 });
 
 make('pay-server', {
-  name: '@agent402-dev/pay-server',
+  name: '@bondprobe/pay-server',
   description: 'Server helpers for x402 on Solana: accept USDC and optionally PREQ (Token-2022) through external facilitators. Verify, run your handler, then settle. Holds no funds and takes no private keys.',
   keywords: ['x402', 'x402-server', 'solana', 'usdc', 'token-2022', 'payments', 'http-402'],
-  bin: { 'agent402-pay-server': './dist/cli.js' },
+  bin: { 'bondprobe-pay-server': './dist/cli.js' },
   main: './dist/index.js',
   types: './dist/index.d.ts',
   exports: allExports,
   // ./bond (seller helpers) uses bond-client
-  dependencies: deps('pay-server', { '@agent402-dev/bond-client': `^${versionOf('bond-client')}` }),
+  dependencies: deps('pay-server', { '@bondprobe/bond-client': `^${versionOf('bond-client')}` }),
 }, ['bond-client']);
 
 // Framework tools (approvals 142 and 149): their first version (0.1.0) was published by hand by the maintainer on 2026-12-05
@@ -157,48 +157,48 @@ make('pay-server', {
 const peersOf = (p: string) => (JSON.parse(readFileSync(`packages/${p}/package.json`, 'utf8')) as { peerDependencies?: Record<string, string>; peerDependenciesMeta?: Record<string, unknown> });
 const onlyIndex = { '.': { types: './dist/index.d.ts', default: './dist/index.js' } };
 make('ai-sdk-tools', {
-  name: '@agent402-dev/ai-sdk-tools',
+  name: '@bondprobe/ai-sdk-tools',
   description: "AI SDK tool that checks an x402 endpoint's 402 answer before an agent pays: format, price, network, payTo and resource URL. Read only, nothing is signed or paid.",
   keywords: ['x402', 'ai-sdk', 'vercel-ai-sdk', 'tool', 'agent', 'http-402', 'payments'],
   main: './dist/index.js',
   types: './dist/index.d.ts',
   exports: onlyIndex,
-  dependencies: deps('ai-sdk-tools', { '@agent402-dev/pay-server': `^${versionOf('pay-server')}` }),
+  dependencies: deps('ai-sdk-tools', { '@bondprobe/pay-server': `^${versionOf('pay-server')}` }),
   peerDependencies: peersOf('ai-sdk-tools').peerDependencies,
   peerDependenciesMeta: peersOf('ai-sdk-tools').peerDependenciesMeta,
 }, ['bond-client', 'pay-server']);
 
 make('langchain-tools', {
-  name: '@agent402-dev/langchain-tools',
+  name: '@bondprobe/langchain-tools',
   description: "LangChain.js tool that checks an x402 endpoint's 402 answer before an agent pays: format, price, network, payTo and resource URL. Read only, nothing is signed or paid.",
   keywords: ['x402', 'langchain', 'langchainjs', 'tool', 'agent', 'http-402', 'payments'],
   main: './dist/index.js',
   types: './dist/index.d.ts',
   exports: onlyIndex,
-  dependencies: deps('langchain-tools', { '@agent402-dev/ai-sdk-tools': `^${versionOf('ai-sdk-tools')}` }),
+  dependencies: deps('langchain-tools', { '@bondprobe/ai-sdk-tools': `^${versionOf('ai-sdk-tools')}` }),
   peerDependencies: peersOf('langchain-tools').peerDependencies,
 }, ['bond-client', 'pay-server', 'ai-sdk-tools']);
 
 make('pay-mcp', {
-  name: '@agent402-dev/pay-mcp',
+  name: '@bondprobe/pay-mcp',
   description: "MCP server that lets an AI agent pay x402 APIs (USDC, PREQ) from the user's own wallet on the user's machine, within limits and allowlists. With no configuration, every payment is refused.",
   keywords: ['mcp', 'mcp-server', 'x402', 'solana', 'usdc', 'agent', 'payments', 'agent-skills', 'claude-code-plugin'],
-  mcpName: 'io.github.agent402-dev/a402-pay-mcp',
-  bin: { 'agent402-pay-mcp': './dist/server.js' },
+  mcpName: 'io.github.bondprobe/pay-mcp',
+  bin: { 'bondprobe-pay-mcp': './dist/server.js' },
   exports: { './*': { types: './dist/*.d.ts', default: './dist/*.js' } },
   // bond_deal_status uses only bond-client's rules; web3.js is not loaded.
-  // Base (EVM) libraries are not dependencies: they come with the add-on @agent402-dev/pay-mcp-evm (queue 310, approval 103)
-  dependencies: withoutEvm(deps('pay-mcp', { '@agent402-dev/bond-client': `^${versionOf('bond-client')}` })),
-  peerDependencies: { '@agent402-dev/pay-mcp-evm': versionOf('pay-mcp') },
-  peerDependenciesMeta: { '@agent402-dev/pay-mcp-evm': { optional: true } },
+  // Base (EVM) libraries are not dependencies: they come with the add-on @bondprobe/pay-mcp-evm (queue 310, approval 103)
+  dependencies: withoutEvm(deps('pay-mcp', { '@bondprobe/bond-client': `^${versionOf('bond-client')}` })),
+  peerDependencies: { '@bondprobe/pay-mcp-evm': versionOf('pay-mcp') },
+  peerDependenciesMeta: { '@bondprobe/pay-mcp-evm': { optional: true } },
 }, ['bond-client']);
 
-// pay-mcp's npm dist is one esbuild bundle (queue 315, approval 105): a new user's `npx -y @agent402-dev/pay-mcp` then
+// pay-mcp's npm dist is one esbuild bundle (queue 315, approval 105): a new user's `npx -y @bondprobe/pay-mcp` then
 // installs one package instead of about 100, so an MCP client's ~60 s initialize window is met on Windows with an empty
 // npm cache (measured 143-158 s before, 7.9-9.4 s bundled: reports/bundle-experiment.json). The source code is the same;
 // only how it is packed changes. Every tsc output file stays an entry (same dist/<name>.js paths and .d.ts types, so the
 // './*' exports keep working); shared code goes into chunk files. viem and @x402/evm stay external = the add-on
-// @agent402-dev/pay-mcp-evm, and server.js must not import them statically (the Base wallet stays a lazy chunk).
+// @bondprobe/pay-mcp-evm, and server.js must not import them statically (the Base wallet stays a lazy chunk).
 // Licence texts of the bundled packages ship in THIRD_PARTY_NOTICES (+ esbuild legal comments at the end of each file).
 const EXTERNAL_OK = new Set<string>([...EVM_ADDON_DEPS, 'bufferutil', 'utf-8-validate']);
 const externalOk = (path: string) => path.startsWith('node:') || builtinModules.includes(path) ||
@@ -217,7 +217,7 @@ async function bundlePayMcp() {
     outdir: dist, chunkNames: 'chunk-[hash]', metafile: true, logLevel: 'error', legalComments: 'eof',
     external: [...EXTERNAL_OK].flatMap((e) => [e, `${e}/*`]),
     // some bundled CommonJS code calls require(); ESM has none, so give each output file one
-    banner: { js: "import { createRequire as __agent402Require } from 'node:module'; const require = __agent402Require(import.meta.url);" },
+    banner: { js: "import { createRequire as __bondprobeRequire } from 'node:module'; const require = __bondprobeRequire(import.meta.url);" },
   });
   const outputs = res.metafile.outputs;
   const outName = (f: string) => f.replace(/\\/g, '/').split('/').pop()!;
@@ -242,7 +242,7 @@ async function bundlePayMcp() {
   const pkgPath = join(out, 'package.json');
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as Record<string, unknown> & { files: string[] };
   // our own bond-client (copied into node_modules to compile) is not third-party
-  const roots = packageRootsFromInputs(Object.keys(res.metafile.inputs)).filter((r) => !r.includes('node_modules/@agent402-dev/'));
+  const roots = packageRootsFromInputs(Object.keys(res.metafile.inputs)).filter((r) => !r.includes('node_modules/@bondprobe/'));
   writeFileSync(join(out, 'THIRD_PARTY_NOTICES'), renderNotices(String(pkg.name), String(pkg.version), roots.map((r) => readBundledPackage(resolve(r)))));
   delete pkg.dependencies; // everything is in dist; the Base add-on stays an optional peer
   pkg.files = [...pkg.files, 'THIRD_PARTY_NOTICES'];
@@ -251,24 +251,24 @@ async function bundlePayMcp() {
 }
 await bundlePayMcp();
 
-// @agent402-dev/pay-mcp-evm: carries viem and @x402/evm for pay-mcp's Base path (loaded by pay-mcp's evm-load.ts). No code of its own
+// @bondprobe/pay-mcp-evm: carries viem and @x402/evm for pay-mcp's Base path (loaded by pay-mcp's evm-load.ts). No code of its own
 // beyond a version marker; the Base signing code stays in pay-mcp (evm-wallet.ts). Same version as pay-mcp.
 makeEvmAddon();
 
 make('bond-seller-mcp', {
-  name: '@agent402-dev/bond-seller-mcp',
-  description: 'MCP server that lets an AI agent sell jobs backed by Agent402 Bond deals on Solana (USDC or PREQ), from your own seller wallet on your machine.',
+  name: '@bondprobe/bond-seller-mcp',
+  description: 'MCP server that lets an AI agent sell jobs backed by BondProbe Bond deals on Solana (USDC by default), from your own seller wallet on your machine.',
   keywords: ['mcp', 'mcp-server', 'solana', 'escrow', 'bond', 'usdc', 'agent', 'agent-skills', 'claude-code-plugin'],
-  mcpName: 'io.github.agent402-dev/bond-seller-mcp',
-  bin: { 'agent402-bond-seller-mcp': './dist/server.js' },
+  mcpName: 'io.github.bondprobe/bond-seller-mcp',
+  bin: { 'bondprobe-bond-seller-mcp': './dist/server.js' },
   exports: { './*': { types: './dist/*.d.ts', default: './dist/*.js' } },
   dependencies: deps('bond-seller-mcp', {
-    '@agent402-dev/bond-client': `^${versionOf('bond-client')}`,
-    '@agent402-dev/pay-server': `^${versionOf('pay-server')}`,
+    '@bondprobe/bond-client': `^${versionOf('bond-client')}`,
+    '@bondprobe/pay-server': `^${versionOf('pay-server')}`,
   }),
 }, ['bond-client', 'pay-server']);
 
-// @agent402-dev/check402 (approval 248): pay-server's `check` command bundled into one file with no runtime dependencies
+// @bondprobe/check402 (approval 248): pay-server's `check` command bundled into one file with no runtime dependencies
 // (npx installs 1 package in seconds instead of pay-server's 128). Same check402.ts code; nothing signs or pays.
 {
   const r = await buildCheck402(join(root, 'check402'));

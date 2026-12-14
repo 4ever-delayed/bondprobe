@@ -1,4 +1,4 @@
-// @agent402-dev/pay-server/route — sell one piece of work per request over x402, with checks around the payment gate.
+// @bondprobe/pay-server/route — sell one piece of work per request over x402, with checks around the payment gate.
 // Order: check the input (400, no payment asked) → 402 → verify → your work → settle. If the work fails, nothing is settled.
 // Use it beside a Bond seller (/quote, /open, /deliver) to sell the same work per request, or on its own. USDC only.
 // Networks: Solana (payTo), Base (base.payTo), or both. With both, the 402 lists the Solana option first, then Base;
@@ -31,9 +31,9 @@ export interface PaidRoute {
   check(input: string): string | null;
   /** The work. Throw RequestRefused when it cannot be done; any other error is answered 502. Neither is settled. */
   run(input: string): Promise<unknown>;
-  /** Optional x402 Bazaar discovery metadata (see @agent402-dev/pay-server/discovery). Unset = 402 unchanged */
+  /** Optional x402 Bazaar discovery metadata (see @bondprobe/pay-server/discovery). Unset = 402 unchanged */
   discovery?: DiscoveryConfig;
-  /** Optional `extensions.bond` in the 402 (see @agent402-dev/pay-server/bond-ext). Unset = 402 unchanged */
+  /** Optional `extensions.bond` in the 402 (see @bondprobe/pay-server/bond-ext). Unset = 402 unchanged */
   bond?: BondExtensionConfig;
   /** Optional OpenAPI document, for serving at GET /openapi.json (origin = your public origin) */
   openapi?(origin: string): unknown;

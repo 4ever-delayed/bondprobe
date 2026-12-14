@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { Keypair, PublicKey } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
-import { checkSummary, DISCLAIMER_EN, NotAMintError, type AccountFetcher } from '@agent402-dev/check-engine/index';
-import { guardrailViolations } from '@agent402-dev/check-engine/guardrail';
-import { metaplexMetadataPda, METAPLEX_METADATA_PROGRAM, SPL_TOKEN_PROGRAM, TOKEN_2022_PROGRAM } from '@agent402-dev/check-engine/programs';
+import { checkSummary, DISCLAIMER_EN, NotAMintError, type AccountFetcher } from '@bondprobe/check-engine/index';
+import { guardrailViolations } from '@bondprobe/check-engine/guardrail';
+import { metaplexMetadataPda, METAPLEX_METADATA_PROGRAM, SPL_TOKEN_PROGRAM, TOKEN_2022_PROGRAM } from '@bondprobe/check-engine/programs';
 
 // ---------- Real mainnet fixtures (saved with npm run verify:week1) ----------
 interface Fixture {

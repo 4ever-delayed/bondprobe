@@ -1,4 +1,4 @@
-// @agent402-dev/pay-server/evm — accept USDC on Base (EVM) over standard x402 v2 (exact, EIP-3009), beside or instead of Solana.
+// @bondprobe/pay-server/evm — accept USDC on Base (EVM) over standard x402 v2 (exact, EIP-3009), beside or instead of Solana.
 // Off unless you create it: nothing in the Solana gate changes.
 //
 // Order (same as the Solana gate): 402 → (payment header) official requirement matching + local checks → claim in the ledger →
@@ -131,7 +131,7 @@ export interface EvmGateConfig {
   supportedTimeoutMs?: number;
   resource?: { description?: string; mimeType?: string; serviceName?: string };
   discovery?: DiscoveryConfig;
-  /** Optional `extensions.bond` (see @agent402-dev/pay-server/bond-ext). Unset = 402 unchanged; a claim only, payment checks unchanged */
+  /** Optional `extensions.bond` (see @bondprobe/pay-server/bond-ext). Unset = 402 unchanged; a claim only, payment checks unchanged */
   bond?: BondExtensionConfig;
   now?: () => number;
   /** Retry intervals for the on-chain recheck (default 1, 2, 4 s) */

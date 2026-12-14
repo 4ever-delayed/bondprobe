@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { decodePaymentRequiredHeader, decodePaymentResponseHeader, encodePaymentSignatureHeader } from '@x402/core/http';
 import type { FacilitatorClient } from '@x402/core/server';
 import type { PaymentRequirements, SettleResponse, SupportedResponse } from '@x402/core/types';
-import { SOLANA_MAINNET, type LedgerEntry } from '@agent402-dev/pay-server';
-import { storageLedger } from '@agent402-dev/pay-server/route';
-import { BASE_MAINNET, createEvmPaymentGate, extensionResponseStatus, type SettledInfo } from '@agent402-dev/pay-server/evm';
+import { SOLANA_MAINNET, type LedgerEntry } from '@bondprobe/pay-server';
+import { storageLedger } from '@bondprobe/pay-server/route';
+import { BASE_MAINNET, createEvmPaymentGate, extensionResponseStatus, type SettledInfo } from '@bondprobe/pay-server/evm';
 
 const PAY_TO = '0x1111111111111111111111111111111111111111';
 const BUYER = '0x2222222222222222222222222222222222222222';

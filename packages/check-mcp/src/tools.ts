@@ -1,12 +1,12 @@
-// A402 Check MCP tools (free):
+// BondProbe Check MCP tools (free):
 //  - token_check_summary: free summary from the hosted API (sections 1 to 4, no key needed, 20 per IP per day)
 //  - token_check: full report (sections 1 to 8) run locally with your own Solana RPC. No payment
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { ChainReader, HistoryReader } from '@agent402-dev/check-engine/chain';
-import { checkFull, LOCAL_LIMITS } from '@agent402-dev/check-engine/full';
-import { MintNotFoundError } from '@agent402-dev/check-engine/summary';
-import { NotAMintError } from '@agent402-dev/check-engine/mint';
+import type { ChainReader, HistoryReader } from '@bondprobe/check-engine/chain';
+import { checkFull, LOCAL_LIMITS } from '@bondprobe/check-engine/full';
+import { MintNotFoundError } from '@bondprobe/check-engine/summary';
+import { NotAMintError } from '@bondprobe/check-engine/mint';
 import { registerSkills } from './skills.js';
 
 export const DEFAULT_API = 'https://a402-check.agent402-ebc.workers.dev';
@@ -85,7 +85,7 @@ export function createServer(d: ToolDeps): McpServer {
   const server = new McpServer({ name: 'a402-check', version: '0.3.3' });
   server.tool(
     'token_check_summary',
-    'Free factual check of a Solana token mint (items 1-4) via the hosted A402 Check API: mint authority, freeze authority, metadata update authority (Token-2022 and Metaplex), and Token-2022 extensions with their authority addresses. No API key needed; limited to 20 calls per IP per day. Returns facts and evidence addresses only — no judgments, ratings, or investment advice. Errors: HTTP 404 when no mint exists at the address, 429 when the daily limit is reached (remainingToday). For holders, liquidity locks and early buys use token_check.',
+    'Free factual check of a Solana token mint (items 1-4) via the hosted BondProbe Check API: mint authority, freeze authority, metadata update authority (Token-2022 and Metaplex), and Token-2022 extensions with their authority addresses. No API key needed; limited to 20 calls per IP per day. Returns facts and evidence addresses only — no judgments, ratings, or investment advice. Errors: HTTP 404 when no mint exists at the address, 429 when the daily limit is reached (remainingToday). For holders, liquidity locks and early buys use token_check.',
     { mint: MINT.describe('Solana token mint address (base58).') },
     async ({ mint }) => summaryTool(d, mint),
   );

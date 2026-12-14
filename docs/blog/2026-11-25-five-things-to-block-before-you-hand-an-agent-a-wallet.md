@@ -1,10 +1,10 @@
 # Five things to block before you hand an AI agent a wallet
 
-*2026-11-25 · Agent402 toolkit*
+*2026-11-25 · BondProbe toolkit*
 
 An agent that can pay for an API call is useful: it can buy a dataset, a receipt or a conversion the moment it needs one, without you pasting card details anywhere. It can also pay the wrong host, pay twice, or keep paying while you sleep. The fix is not to trust the agent more. It is to give the wallet rules that the agent cannot talk its way around.
 
-Below are the five rules we put in front of every signature in [`@agent402-dev/pay-mcp`](https://github.com/agent402-dev/agent402-toolkit/tree/main/packages/pay-mcp), an MCP server that pays [x402](https://www.x402.org/) prices in USDC on Solana. The rules are checked on your machine before anything is signed, and with no configuration every payment is refused. The ideas apply to any agent wallet, whatever tool you use.
+Below are the five rules we put in front of every signature in [`@bondprobe/pay-mcp`](https://github.com/bondprobe/bondprobe/tree/main/packages/pay-mcp), an MCP server that pays [x402](https://www.x402.org/) prices in USDC on Solana. The rules are checked on your machine before anything is signed, and with no configuration every payment is refused. The ideas apply to any agent wallet, whatever tool you use.
 
 ## 1. Unknown hosts
 
@@ -34,17 +34,17 @@ pay-mcp signs at most once per `x402_fetch` call; if the server answers 402 agai
 
 Some payments should never be the agent's call alone. Set a threshold and ask a human at or above it: `X402_CONFIRM_ABOVE_USD`. pay-mcp asks through MCP elicitation, the form your client shows. If the client cannot show that form, or fails while asking, nothing is signed and the result is `confirmation_required`.
 
-For work that takes time instead of a single call, the same idea goes further: an [Agent402 Bond](https://github.com/agent402-dev/agent402-toolkit) job locks a seller bond and a buyer deposit, and the balance is paid only when you accept the result. If you do nothing, each side gets its own money back.
+For work that takes time instead of a single call, the same idea goes further: an [BondProbe Bond](https://github.com/bondprobe/bondprobe) job locks a seller bond and a buyer deposit, and the balance is paid only when you accept the result. If you do nothing, each side gets its own money back.
 
 ## Try the rules without a wallet
 
 You can see what an agent would pay for, and which rule would refuse it, without a wallet and without paying anything:
 
 ```bash
-claude mcp add a402-pay -- npx -y @agent402-dev/pay-mcp
+claude mcp add bondprobe-pay -- npx -y @bondprobe/pay-mcp
 ```
 
-Then ask your agent to run `wallet_status` and `x402_quote` on a paid URL. The [one-minute walkthrough](https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/getting-started.md#try-it-in-one-minute-no-wallet-nothing-paid) has the steps.
+Then ask your agent to run `wallet_status` and `x402_quote` on a paid URL. The [one-minute walkthrough](https://github.com/bondprobe/bondprobe/blob/main/docs/getting-started.md#try-it-in-one-minute-no-wallet-nothing-paid) has the steps.
 
 Use a small, dedicated wallet for any agent, keep its key on your own machine, and fund it with what you are willing to let it spend in a day.
 

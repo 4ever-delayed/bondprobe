@@ -1,4 +1,4 @@
-// @agent402-dev/pay-server/check402 — look at an x402 402 answer the way a buyer's agent will, without a wallet.
+// @bondprobe/pay-server/check402 — look at an x402 402 answer the way a buyer's agent will, without a wallet.
 // Read only: one HTTP request to the URL you give (GET by default), nothing is signed or paid, no key is read.
 // Each finding is one line: "fix" (a buyer will stop here), "note" (works, but worth a look) or "ok".
 import { decodePaymentRequiredHeader } from '@x402/core/http';
@@ -618,7 +618,7 @@ export function parseCheckArgs(args: string[]): CheckArgs | { error: string } {
   return { url: rest[0]!, method: i >= 0 ? 'POST' : 'GET', body, json: args.includes('--json'), ...(args.includes('--discovery') ? { discovery: true as const } : {}) };
 }
 
-export const CHECK_HELP = `agent402-pay-server check <url> [--post '<json body>'] [--json] [--discovery]
+export const CHECK_HELP = `bondprobe-pay-server check <url> [--post '<json body>'] [--json] [--discovery]
   Sends one request to your paid URL (GET, or POST with --post) without any payment header,
   and reads the 402 answer the way an x402 buyer's agent will. Nothing is signed or paid; no key is read.
   --json prints the findings as JSON (for scripts and CI) instead of text.

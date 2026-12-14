@@ -1,13 +1,13 @@
-// @agent402-dev/pay-mcp bond_deal_status (read-only): decoding matches bond-client, status per program rules, MCP tool wiring.
+// @bondprobe/pay-mcp bond_deal_status (read-only): decoding matches bond-client, status per program rules, MCP tool wiring.
 import { Keypair, PublicKey } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { decodeDeal } from '@agent402-dev/bond-client';
-import { BOND_PROGRAM, bondDealStatus, decodeDealAccount, DEAL_DISCRIMINATOR, rpcClock } from '@agent402-dev/pay-mcp/bond';
-import { createPayServer } from '@agent402-dev/pay-mcp/tools';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
-import type { AccountData } from '@agent402-dev/pay-mcp/locks';
+import { decodeDeal } from '@bondprobe/bond-client';
+import { BOND_PROGRAM, bondDealStatus, decodeDealAccount, DEAL_DISCRIMINATOR, rpcClock } from '@bondprobe/pay-mcp/bond';
+import { createPayServer } from '@bondprobe/pay-mcp/tools';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
+import type { AccountData } from '@bondprobe/pay-mcp/locks';
 
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const DAY = 86_400n;
@@ -149,7 +149,7 @@ describe('chain clock (the Clock sysvar, as the program sees it)', () => {
     expect(await rpcClock('http://rpc', fakeRpc({ sysvar: false, blockTime: true }))()).toBe(TS - 5n);
   });
   it('pay-server seller chainNow reads the sysvar (mainnet getBlockTime on the newest slot often fails)', async () => {
-    const { createBondSeller } = await import('@agent402-dev/pay-server/bond');
+    const { createBondSeller } = await import('@bondprobe/pay-server/bond');
     const { Keypair } = await import('@solana/web3.js');
     const kp = Keypair.generate();
     const signer = { publicKey: kp.publicKey, async signTransaction(tx: any) { return tx; } };

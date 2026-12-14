@@ -1,4 +1,4 @@
-// @agent402-dev/pay-server SDK (createPaymentGate): locks in the 5 week-2 design points + the basic flow
+// @bondprobe/pay-server SDK (createPaymentGate): locks in the 5 week-2 design points + the basic flow
 import { readFileSync } from 'node:fs';
 import { Keypair } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
@@ -8,13 +8,13 @@ import type { PaymentRequirements, SettleResponse, SupportedResponse } from '@x4
 import {
   A402_DEPRECATION_WARNING, A402_MAINNET, createPaymentGate, isFacilitatorSideFailure, KNOWN_FACILITATORS, PREQ_MAINNET, PREQ_MAINNET_MINT, SOLANA_DEVNET,
   type ChainReader, type ChainTx, type DailyRate, type FacilitatorSpec, type GateConfig,
-} from '@agent402-dev/pay-server';
-import { clearSupportedCache, presentSignatures } from '@agent402-dev/pay-server/x402';
-import { ataOf, SPL_TOKEN, TOKEN_2022 } from '@agent402-dev/pay-server/chain';
-import { receiptSignerFromBytes, RECEIPT_HEADER, SOURCE_HEADER, sourceFromHeader } from '@agent402-dev/pay-server';
-import { checkReceipt } from '@agent402-dev/pay-mcp/receipt';
-import { buildRegistration } from '@agent402-dev/pay-server/register';
-import { verifyRegistration } from '@agent402-dev/pay-mcp/registration';
+} from '@bondprobe/pay-server';
+import { clearSupportedCache, presentSignatures } from '@bondprobe/pay-server/x402';
+import { ataOf, SPL_TOKEN, TOKEN_2022 } from '@bondprobe/pay-server/chain';
+import { receiptSignerFromBytes, RECEIPT_HEADER, SOURCE_HEADER, sourceFromHeader } from '@bondprobe/pay-server';
+import { checkReceipt } from '@bondprobe/pay-mcp/receipt';
+import { buildRegistration } from '@bondprobe/pay-server/register';
+import { verifyRegistration } from '@bondprobe/pay-mcp/registration';
 
 /** 185: a settled transaction carries the buyer's own signature (the gate checks it); the fake facilitator records it here */
 let lastBuyerSigs: string[] = [];
@@ -320,7 +320,7 @@ describe('PREQ switch: empty mint is an error, A402 (v1) only when enabled expli
       extra: { a402: { asset: A402_TEST, discountPercent: 30, rate: async () => RATE_ON }, warn: (m) => warns.push(m) },
     });
     expect(warns).toEqual([A402_DEPRECATION_WARNING]);
-    expect(A402_DEPRECATION_WARNING).toContain('A402 (v1) is deprecated and no longer supported; use PREQ.');
+    expect(A402_DEPRECATION_WARNING).toContain('A402 (v1) is deprecated and no longer supported; pay in USDC.');
     const { pr } = await first402(s.h);
     expect(symbols(pr.accepts)).toEqual(['USDC', 'PREQ', 'A402']);
   });

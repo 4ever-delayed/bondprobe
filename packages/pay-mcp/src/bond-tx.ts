@@ -1,4 +1,4 @@
-// Agent402 Bond transactions without web3.js: addresses, instructions, and the legacy wire format (parse, compile, sign).
+// BondProbe Bond transactions without web3.js: addresses, instructions, and the legacy wire format (parse, compile, sign).
 // Parsing our own bytes lets the buyer check exactly what it signs; nothing is trusted from the counterparty.
 import { getAddressEncoder, getBase58Decoder, getBase58Encoder, getProgramDerivedAddress, type Address } from '@solana/kit';
 import { BOND_PROGRAM } from './bond.js';
@@ -7,7 +7,7 @@ export const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 export const ATA_PROGRAM = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
 export const SYSTEM_PROGRAM = '11111111111111111111111111111111';
 
-/** sha256("global:<name>")[..8] — same values as @agent402-dev/bond-client DISC (checked in tests). */
+/** sha256("global:<name>")[..8] — same values as @bondprobe/bond-client DISC (checked in tests). */
 export const BOND_DISC = {
   open: [228, 220, 155, 71, 199, 189, 60, 45],
   confirm_receipt: [203, 36, 80, 115, 249, 12, 141, 170],

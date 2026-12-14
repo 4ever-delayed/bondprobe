@@ -1,26 +1,26 @@
 {
-  "name": "agent402",
+  "name": "bondprobe",
   "owner": {
-    "name": "Agent402",
-    "url": "https://github.com/agent402-dev"
+    "name": "BondProbe",
+    "url": "https://github.com/bondprobe"
   },
   "metadata": {
-    "description": "Agent402 toolkit plugins: x402 payments and Agent402 Bond on Solana, plus free token facts. Not affiliated with agent402.tools."
+    "description": "BondProbe toolkit plugins: x402 payments and BondProbe Bond on Solana, plus free token facts. Not affiliated with agent402.tools."
   },
   "plugins": [
     {
-      "name": "agent402-pay",
-      "source": "./plugins/agent402-pay",
-      "description": "Let your agent pay x402 APIs in USDC on Solana (Base optional, off by default) and buy Agent402 Bond jobs from your own wallet, within allowlists and limits you set. With no configuration every payment is refused. Includes the buy-bonded-job skill."
+      "name": "bondprobe-pay",
+      "source": "./plugins/bondprobe-pay",
+      "description": "Let your agent pay x402 APIs in USDC on Solana (Base optional, off by default) and buy BondProbe Bond jobs from your own wallet, within allowlists and limits you set. With no configuration every payment is refused. Includes the buy-bonded-job skill."
     },
     {
-      "name": "agent402-sell",
-      "source": "./plugins/agent402-sell",
-      "description": "Let your agent sell one kind of job as an Agent402 Bond seller on Solana (seller bond, buyer deposit, result hash on chain) from your own seller wallet. Includes the sell-bonded-job skill."
+      "name": "bondprobe-sell",
+      "source": "./plugins/bondprobe-sell",
+      "description": "Let your agent sell one kind of job as a BondProbe Bond seller on Solana (seller bond, buyer deposit, result hash on chain) from your own seller wallet. Includes the sell-bonded-job skill."
     },
     {
-      "name": "agent402-check",
-      "source": "./plugins/agent402-check",
+      "name": "bondprobe-check",
+      "source": "./plugins/bondprobe-check",
       "description": "Free facts with evidence addresses about a Solana token mint: authorities, Token-2022 extensions, holders, liquidity locks. No ratings, not investment advice. Includes the token-facts skill."
     }
   ]

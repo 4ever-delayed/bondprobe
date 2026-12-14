@@ -1,4 +1,4 @@
-// @agent402-dev/pay-server/bond (seller side): terms checks, prepareOpen (seller signs first, the buyer agent accepts it),
+// @bondprobe/pay-server/bond (seller side): terms checks, prepareOpen (seller signs first, the buyer agent accepts it),
 // requireOpen, markDelivered (idempotent, deadline), unmarked, settle. Fake RPC; no keys leave the test signer.
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,12 +6,12 @@ import { join } from 'node:path';
 import { Keypair, PublicKey, Transaction } from '@solana/web3.js';
 import { createKeyPairSignerFromBytes, signBytes } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
-import * as bc from '@agent402-dev/bond-client';
-import { checkBondTerms, createBondSeller, type BondSigner } from '@agent402-dev/pay-server/bond';
-import { BOND_PROGRAM, DEAL_DISCRIMINATOR } from '@agent402-dev/pay-mcp/bond';
-import { bondOpen, bondPolicyFromEnv } from '@agent402-dev/pay-mcp/bond-sign';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
+import * as bc from '@bondprobe/bond-client';
+import { checkBondTerms, createBondSeller, type BondSigner } from '@bondprobe/pay-server/bond';
+import { BOND_PROGRAM, DEAL_DISCRIMINATOR } from '@bondprobe/pay-mcp/bond';
+import { bondOpen, bondPolicyFromEnv } from '@bondprobe/pay-mcp/bond-sign';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
 
 const U = 1_000_000n;
 const DAY = 86_400n;

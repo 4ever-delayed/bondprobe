@@ -1,10 +1,10 @@
-# Agent402 Bond Job Protocol v1
+# BondProbe Bond Job Protocol v1
 
 **Protocol id:** `agent402-bond-job/1` · **Status:** beta · **Program:** `9hiCZZ6ddFG9oJBR1Su43Pj4JRFHeHC5cGiCgXtTuAaK` (Solana mainnet)
 
-A small HTTP protocol for one job between a seller service and a buyer (often an AI agent), backed by an [Agent402 Bond](TERMS.md) deal: the seller locks a bond, the buyer locks a deposit, the seller does the work and marks delivery on chain, the buyer checks the work and confirms (paying the balance) or does not. The program decides what happens to the money from signatures and the Solana clock only; it does not judge quality.
+A small HTTP protocol for one job between a seller service and a buyer (often an AI agent), backed by an [BondProbe Bond](TERMS.md) deal: the seller locks a bond, the buyer locks a deposit, the seller does the work and marks delivery on chain, the buyer checks the work and confirms (paying the balance) or does not. The program decides what happens to the money from signatures and the Solana clock only; it does not judge quality.
 
-Reference implementations: seller `@agent402-dev/pay-server/bond` (`bondJobService`), buyer `@agent402-dev/pay-mcp` (`bond_job_quote`, `bond_job_start`, `bond_job_result`), shared helpers `@agent402-dev/bond-client/job`.
+Reference implementations: seller `@bondprobe/pay-server/bond` (`bondJobService`), buyer `@bondprobe/pay-mcp` (`bond_job_quote`, `bond_job_start`, `bond_job_result`), shared helpers `@bondprobe/bond-client/job`.
 
 ## Endpoints
 
@@ -29,7 +29,7 @@ Request `{ "buyer": "<buyer address>", "input": "<job input, at most 16384 bytes
 
 The seller may refuse with 400 (an input it will not accept), 403 (a buyer it will not serve, e.g. one that kept earlier work without confirming) or 429 (too many deals in progress, per buyer or in total) before preparing anything.
 
-Response `{ "deal", "nonce", "terms": { price, sellerBond, buyerDeposit, deliverBy, lateWindow, payWindow }, "transaction" }`, where `transaction` is a base64 **legacy** Solana transaction containing exactly one Agent402 Bond `open` instruction, with the seller as fee payer and first signer (already signed) and the buyer as the only other signer. `deliverBy` is the seller's clock plus `deliverSeconds`.
+Response `{ "deal", "nonce", "terms": { price, sellerBond, buyerDeposit, deliverBy, lateWindow, payWindow }, "transaction" }`, where `transaction` is a base64 **legacy** Solana transaction containing exactly one BondProbe Bond `open` instruction, with the seller as fee payer and first signer (already signed) and the buyer as the only other signer. `deliverBy` is the seller's clock plus `deliverSeconds`.
 
 The buyer **must not** trust this response. Before signing, it checks that:
 1. `terms` match the quote (same amounts and windows; `deliverBy` after now and at most `deliverSeconds` plus a small allowance from now);
@@ -58,7 +58,7 @@ The buyer then checks the result itself. To accept, it sends `confirm_receipt` a
 
 ## Deadlines (from the program)
 - If nothing is marked or confirmed by `deliverBy + 1 day + lateWindow`, the seller bond and the buyer deposit go to the buyer. Sellers must mark in time.
-- A buyer who confirmed has until the buyer deadline to pay the balance; otherwise the deposit goes to the seller. That deadline is `payWindow + 1 day` after the earlier of the seller's mark and the buyer's confirmation, or after `deliverBy + 1 day` if that is later. If the seller marked early and `lateWindow` is more than 1 day longer than `payWindow`, a confirmation may come after this deadline and the balance can then no longer be paid: confirm and pay in one transaction, in time (`@agent402-dev/pay-mcp` refuses such terms).
+- A buyer who confirmed has until the buyer deadline to pay the balance; otherwise the deposit goes to the seller. That deadline is `payWindow + 1 day` after the earlier of the seller's mark and the buyer's confirmation, or after `deliverBy + 1 day` if that is later. If the seller marked early and `lateWindow` is more than 1 day longer than `payWindow`, a confirmation may come after this deadline and the balance can then no longer be paid: confirm and pay in one transaction, in time (`@bondprobe/pay-mcp` refuses such terms).
 - Full outcome table: [TERMS.md](TERMS.md).
 
 ## Known limit: unpaid use of delivered work

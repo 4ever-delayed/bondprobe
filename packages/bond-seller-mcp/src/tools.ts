@@ -1,10 +1,10 @@
-// @agent402-dev/bond-seller-mcp tools: sell_status (read-only), sell_prepare, sell_jobs, sell_submit, sell_decline.
+// @bondprobe/bond-seller-mcp tools: sell_status (read-only), sell_prepare, sell_jobs, sell_submit, sell_decline.
 // The agent sells one kind of job at fixed terms (environment variables). It does the work itself between sell_jobs and sell_submit.
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { t2 } from '@agent402-dev/bond-client/rules';
-import { markDeadlineV2 } from '@agent402-dev/bond-client/v2';
-import { jobStatus, REASON_CODES, isMachineReason, normalizeReason } from '@agent402-dev/bond-client/job-8183';
+import { t2 } from '@bondprobe/bond-client/rules';
+import { markDeadlineV2 } from '@bondprobe/bond-client/v2';
+import { jobStatus, REASON_CODES, isMachineReason, normalizeReason } from '@bondprobe/bond-client/job-8183';
 import type { SellerConfig } from './config.js';
 import type { BuiltSeller } from './seller.js';
 import { registerSkills } from './skills.js';
@@ -36,11 +36,11 @@ export function serialRunner(b: BuiltSeller) {
 
 export function createSellerServer(d: SellerServerDeps, run = d.built ? serialRunner(d.built) : null) {
   const usdc = units(d.config.asset ?? 'USDC'); // amounts in the deal asset (USDC or PREQ)
-  const server = new McpServer({ name: 'agent402-bond-seller', version: '0.5.9' });
+  const server = new McpServer({ name: 'bondprobe-bond-seller', version: '0.5.9' });
   const off = () => out({ result: 'not_configured', problems: d.config.problems }, true);
 
   server.tool('sell_status',
-    'Show this seller: wallet address, the job terms it sells (Agent402 Bond, USDC or PREQ), how buyers reach it, balances and job counts. Read-only; takes no input. Returns configured: false with the list of problems when the seller is not set up yet. Call it first; then use sell_jobs to see work waiting for you.',
+    'Show this seller: wallet address, the job terms it sells (BondProbe Bond, USDC or PREQ), how buyers reach it, balances and job counts. Read-only; takes no input. Returns configured: false with the list of problems when the seller is not set up yet. Call it first; then use sell_jobs to see work waiting for you.',
     {},
     async () => {
       if (!d.built) return out({ configured: false, problems: d.config.problems });
@@ -160,7 +160,7 @@ export function createSellerServer(d: SellerServerDeps, run = d.built ? serialRu
       const b = d.built;
       if (b.protocol !== 2) return out({ result: 'refused', error: 'job status is available for Bond v2 deals only' }, true);
       const dl = (await b.seller.readDeals([deal])).get(deal);
-      if (!dl) return out({ result: 'refused', error: 'not an Agent402 Bond v2 deal (or already closed)' }, true);
+      if (!dl) return out({ result: 'refused', error: 'not a BondProbe Bond v2 deal (or already closed)' }, true);
       const s = jobStatus(dl, await b.seller.chainNow());
       return out({
         result: 'ok', deal, role: 'provider', status: s.status, outcome: s.outcome, settleable: s.settleable, canSubmit: s.canSubmit,

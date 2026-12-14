@@ -1,15 +1,15 @@
-// @agent402-dev/pay-server/route: one paid route with the real gate, a fake facilitator and a fake chain.
+// @bondprobe/pay-server/route: one paid route with the real gate, a fake facilitator and a fake chain.
 // Locks in: input checked before any 402, no settlement when the work fails, one use per payment.
 import { Keypair } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
 import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from '@x402/core/http';
 import type { FacilitatorClient } from '@x402/core/server';
 import type { PaymentRequirements, SettleResponse, SupportedResponse } from '@x402/core/types';
-import { SOLANA_MAINNET, USDC_MAINNET, type ChainReader, type ChainTx, type LedgerEntry } from '@agent402-dev/pay-server';
-import { clearSupportedCache } from '@agent402-dev/pay-server/x402';
-import { ataOf, SPL_TOKEN } from '@agent402-dev/pay-server/chain';
-import { type PaidRoute, paidRouteHandler, RequestRefused, storageLedger } from '@agent402-dev/pay-server/route';
-import { presentSignatures } from '@agent402-dev/pay-server/x402';
+import { SOLANA_MAINNET, USDC_MAINNET, type ChainReader, type ChainTx, type LedgerEntry } from '@bondprobe/pay-server';
+import { clearSupportedCache } from '@bondprobe/pay-server/x402';
+import { ataOf, SPL_TOKEN } from '@bondprobe/pay-server/chain';
+import { type PaidRoute, paidRouteHandler, RequestRefused, storageLedger } from '@bondprobe/pay-server/route';
+import { presentSignatures } from '@bondprobe/pay-server/x402';
 
 /** 185: a settled transaction carries the buyer's own signature (the gate checks it); the fake facilitator records it here */
 let lastBuyerSigs: string[] = [];
@@ -165,8 +165,8 @@ describe('options', () => {
 
 describe('signed receipts through the route', () => {
   it('a POST receipt binds the method and body the buyer sent (pay-mcp verifies it)', async () => {
-    const { receiptSignerFromBytes, RECEIPT_HEADER } = await import('@agent402-dev/pay-server');
-    const { checkReceipt } = await import('@agent402-dev/pay-mcp/receipt');
+    const { receiptSignerFromBytes, RECEIPT_HEADER } = await import('@bondprobe/pay-server');
+    const { checkReceipt } = await import('@bondprobe/pay-mcp/receipt');
     const signer = await receiptSignerFromBytes(Keypair.generate().secretKey);
     clearSupportedCache();
     const f = fac();

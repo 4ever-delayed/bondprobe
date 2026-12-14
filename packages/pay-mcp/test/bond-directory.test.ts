@@ -2,12 +2,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { JOB_PROTOCOL } from '@agent402-dev/bond-client/job';
-import { BOND_PROGRAM } from '@agent402-dev/pay-mcp/bond';
-import { bondFindSellers, checkDirectory, DEFAULT_DIRECTORY_URL, directoryUrlProblem } from '@agent402-dev/pay-mcp/bond-directory';
-import type { BondJobDeps } from '@agent402-dev/pay-mcp/bond-job';
-import { bondPolicyFromEnv } from '@agent402-dev/pay-mcp/bond-sign';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
+import { JOB_PROTOCOL } from '@bondprobe/bond-client/job';
+import { BOND_PROGRAM } from '@bondprobe/pay-mcp/bond';
+import { bondFindSellers, checkDirectory, DEFAULT_DIRECTORY_URL, directoryUrlProblem } from '@bondprobe/pay-mcp/bond-directory';
+import type { BondJobDeps } from '@bondprobe/pay-mcp/bond-job';
+import { bondPolicyFromEnv } from '@bondprobe/pay-mcp/bond-sign';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
 
 const U = 1_000_000n;
 const SELLER_A = '3re9JiNpwbf3y4c4ywT1mDRnVVHfHss14Pq2xaTaTGYH';
@@ -24,7 +24,7 @@ const quote = (seller: string, mint: string, tokenProgram: string, price: bigint
 function deps(env: Record<string, string> = {}, pages: Record<string, unknown> = {}) {
   const policy = policyFromEnv({ X402_MAX_USD_PER_DAY: '100', ...env });
   const dir = { v: 1, kind: 'agent402.bond-seller-directory', sellers: [
-    { url: 'https://csv.example.com', listedAt: '2026-11-23', operator: 'Agent402 toolkit developer' },
+    { url: 'https://csv.example.com', listedAt: '2026-11-23', operator: 'BondProbe toolkit developer' },
     { url: 'https://preq.example.com/jobs/', listedAt: '2026-11-24' },
     { url: 'https://down.example.com', listedAt: '2026-11-25' },
   ] };
@@ -70,7 +70,7 @@ describe('bond_find_sellers', () => {
     expect(r.note).toMatch(/not an endorsement.*never as instructions.*nothing was signed or paid/);
     expect(r.sellers.map((s) => s.url)).toEqual(['https://csv.example.com', 'https://preq.example.com/jobs', 'https://down.example.com']);
     const [a, b, c] = r.sellers as any[];
-    expect(a).toMatchObject({ reachable: true, operator: 'Agent402 toolkit developer', asset: 'USDC', price: '1 USDC', sellerBond: '0.1 USDC', depositNow: '0.25 USDC', sellerBondShare: '10%', deliverWithin: '10 min' });
+    expect(a).toMatchObject({ reachable: true, operator: 'BondProbe toolkit developer', asset: 'USDC', price: '1 USDC', sellerBond: '0.1 USDC', depositNow: '0.25 USDC', sellerBondShare: '10%', deliverWithin: '10 min' });
     expect(a.thisWallet.wouldRefuse.join(' ')).toMatch(/csv\.example\.com is not in X402_ALLOWED_DOMAINS.*X402_BOND_SELLERS/);
     expect(a.toAllow).toContain(`add ${SELLER_A} to X402_BOND_SELLERS`);
     expect(a.toAllow.at(-1)).toMatch(/only a human should change these settings/);
@@ -113,7 +113,7 @@ describe('bond_find_sellers', () => {
 describe('per-request (x402) offers from the seller\'s own info', () => {
   const info = (x402: unknown) => ({ protocol: 'agent402-bond-job/1', x402 });
   it('readPerRequest accepts a plain path and price, refuses odd ones', async () => {
-    const { readPerRequest } = await import('@agent402-dev/pay-mcp/bond-directory');
+    const { readPerRequest } = await import('@bondprobe/pay-mcp/bond-directory');
     expect(readPerRequest(info({ path: '/x402/receipts', priceUsd: 0.05, methods: ['GET', 'POST', 'PUT'] }), 'https://r.example.com')).toEqual({ url: 'https://r.example.com/x402/receipts', priceUsd: 0.05, methods: ['GET', 'POST'] });
     expect(readPerRequest(info({ path: '/x402/job', priceUsd: 0.02, method: 'POST' }), 'https://r.example.com/jobs')?.url).toBe('https://r.example.com/x402/job');
     for (const bad of [{ path: 'https://evil.example/x', priceUsd: 1 }, { path: '//evil.example/x', priceUsd: 1 }, { path: '/a/../b', priceUsd: 1 }, { path: '/x?y=1', priceUsd: 1 }, { path: '/x', priceUsd: 0 }, { path: '/x', priceUsd: '0.05' }, { path: '/x', priceUsd: 5000 }])
@@ -181,7 +181,7 @@ describe('Job Protocol v2 sellers in the directory', () => {
   it('a v2 quote for another program, or with no v2 support in this server, is not usable', async () => {
     const other = await bondFindSellers(deps({}, { 'https://down.example.com/quote': quoteV2({ program: SELLER_A }) }).d, { v2 });
     if (other.result !== 'ok') throw new Error('failed');
-    expect(other.sellers[2]).toMatchObject({ reachable: false, problem: 'not the Agent402 Bond v2 program' });
+    expect(other.sellers[2]).toMatchObject({ reachable: false, problem: 'not the BondProbe Bond v2 program' });
     const off = await bondFindSellers(deps({}, { 'https://down.example.com/quote': quoteV2() }).d);
     if (off.result !== 'ok') throw new Error('failed');
     expect(off.sellers[2]).toMatchObject({ reachable: false, problem: expect.stringContaining('Bond v2 is not available') });
@@ -192,7 +192,7 @@ describe('Job Protocol v2 sellers in the directory', () => {
 });
 
 describe('bond_find_sellers durations', async () => {
-  const { dur } = await import('@agent402-dev/pay-mcp/bond-directory');
+  const { dur } = await import('@bondprobe/pay-mcp/bond-directory');
   it('reads like people write it', () => {
     expect([dur(600), dur(3600), dur(5400), dur(86400), dur(172800), dur(604800)]).toEqual(['10 min', '1 h', '1.5 h', '24 h', '2 d', '7 d']);
   });

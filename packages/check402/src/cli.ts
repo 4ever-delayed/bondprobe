@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // check402: read a URL's 402 Payment Required answer the way an x402 buyer's agent does. One request, no payment header, nothing signed or paid, no key read.
-// Same rules and output as `agent402-pay-server check` (the code is pay-server's check402.ts, bundled into one file by scripts/build-check402.ts), without pay-server's Solana/Base dependencies.
+// Same rules and output as `bondprobe-pay-server check` (the code is pay-server's check402.ts, bundled into one file by scripts/build-check402.ts), without pay-server's Solana/Base dependencies.
 import { check402UrlWithPrices, checkDiscoveryUrl, errorJson, findingsJson, formatFindings, parseCheckArgs, requestFailedMessage, wantsCheckHelp } from '../../pay-server/src/check402.js';
 
 import { argsOf, HELP, isHelpWord } from './args.js';

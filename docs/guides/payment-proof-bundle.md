@@ -3,7 +3,7 @@
 When an agent pays for API calls on its own, someone later asks: which rules was it running under, what did it check before
 paying, what exactly did it pay, and did the seller deliver what the receipt says? A payment log answers part of that, but only
 if you trust the log. This page shows how to keep one JSON file per payment that anyone can check again later, using the
-open-source `@agent402-dev/pay-mcp` (Apache-2.0, pay-mcp 0.16.1 or later). Building and checking a bundle signs nothing and pays
+open-source `@bondprobe/pay-mcp` (Apache-2.0, pay-mcp 0.16.1 or later). Building and checking a bundle signs nothing and pays
 nothing.
 
 ## What goes into a bundle
@@ -25,8 +25,8 @@ limits). Its result has the payment (`network`, `mint`, `amount`, `payTo`, `sett
 ## 2. Build the bundle
 
 ```ts
-import { buildProofBundle } from '@agent402-dev/pay-mcp/proof-bundle';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
+import { buildProofBundle } from '@bondprobe/pay-mcp/proof-bundle';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
 
 const bundle = await buildProofBundle({
   policy: policyFromEnv(process.env), // the same X402_* rules the agent ran with
@@ -41,7 +41,7 @@ part of the rules and do not change the hash.
 ## 3. Check it, now or later
 
 ```bash
-npx -y @agent402-dev/pay-mcp verify-proof --bundle proof.json --rules-from-env
+npx -y @bondprobe/pay-mcp verify-proof --bundle proof.json --rules-from-env
 ```
 
 It prints each check and exits 0 when all pass, 1 when one fails, 2 when the file cannot be read. The checks:

@@ -5,10 +5,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { jsonlHistory, type HistoryEntry } from '@agent402-dev/pay-mcp/history';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
-import { reportRange, spendingReport } from '@agent402-dev/pay-mcp/report';
-import { createPayServer } from '@agent402-dev/pay-mcp/tools';
+import { jsonlHistory, type HistoryEntry } from '@bondprobe/pay-mcp/history';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
+import { reportRange, spendingReport } from '@bondprobe/pay-mcp/report';
+import { createPayServer } from '@bondprobe/pay-mcp/tools';
 
 const policy = policyFromEnv({ X402_MAX_USD_PER_DAY: '1', X402_MAX_PAYMENTS_PER_DAY: '20', X402_ALLOWED_ASSETS: 'USDC,PREQ', X402_MAX_PREQ_ATOMIC: '5000000', X402_MAX_PREQ_PER_DAY_ATOMIC: '10000000' });
 const USDC = policy.mints.USDC, PREQ = policy.mints.PREQ;

@@ -1,13 +1,13 @@
-// @agent402-dev/pay-server payment processing flow (moved from the old test/x402.test.ts, using the SDK createPaymentGate instead of the Worker paid route)
+// @bondprobe/pay-server payment processing flow (moved from the old test/x402.test.ts, using the SDK createPaymentGate instead of the Worker paid route)
 // verify → handler → settle, replay-protection ledger, on-chain decision when settlement fails or is unknown, tampered payment requirements
 import { Keypair } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
 import { decodePaymentRequiredHeader, decodePaymentResponseHeader, encodePaymentSignatureHeader } from '@x402/core/http';
 import type { FacilitatorClient } from '@x402/core/server';
 import type { PaymentRequirements, SettleResponse, SupportedResponse } from '@x402/core/types';
-import { createPaymentGate, SETTLE_UNKNOWN_EXPIRY_MS, SOLANA_DEVNET, type ChainReader, type ChainTx } from '@agent402-dev/pay-server';
-import { clearSupportedCache, presentSignatures } from '@agent402-dev/pay-server/x402';
-import { ataOf, SPL_TOKEN, TOKEN_2022 } from '@agent402-dev/pay-server/chain';
+import { createPaymentGate, SETTLE_UNKNOWN_EXPIRY_MS, SOLANA_DEVNET, type ChainReader, type ChainTx } from '@bondprobe/pay-server';
+import { clearSupportedCache, presentSignatures } from '@bondprobe/pay-server/x402';
+import { ataOf, SPL_TOKEN, TOKEN_2022 } from '@bondprobe/pay-server/chain';
 
 /** 185: a settled transaction carries the buyer's own signature (the gate checks it); the fake facilitator records it here */
 let lastBuyerSigs: string[] = [];

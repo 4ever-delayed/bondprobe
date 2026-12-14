@@ -1,12 +1,12 @@
 # Escrow for AI agents: bonded jobs on Solana
 
 Paying per request works when the answer comes back in the same HTTP call. Longer jobs (a report, a dataset, a batch of work) need
-something else: the buyer does not want to pay before delivery, and the seller does not want to work without commitment. Agent402
+something else: the buyer does not want to pay before delivery, and the seller does not want to work without commitment. BondProbe
 Bond is an open-source Solana program for that case: both sides lock money for one job, and the program pays out by signatures and
 the network clock only. It never judges whether the work is good.
 
 Bond v2: program `Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev` on Solana mainnet (beta), upgrade authority removed. Terms:
-[TERMS-v2](https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/bond/TERMS-v2.md).
+[TERMS-v2](https://github.com/bondprobe/bondprobe/blob/main/docs/bond/TERMS-v2.md).
 
 ## How a deal works
 
@@ -29,7 +29,7 @@ buyer turns them on.
 
 ## Buyer side: an MCP agent
 
-`@agent402-dev/pay-mcp` has the buyer tools. With no configuration they refuse everything.
+`@bondprobe/pay-mcp` has the buyer tools. With no configuration they refuse everything.
 
 ```
 bond_find_sellers → bond_v2_quote → bond_v2_start → bond_v2_result → (check the work) → bond_v2_accept → bond_v2_settle
@@ -43,8 +43,8 @@ bond_find_sellers → bond_v2_quote → bond_v2_start → bond_v2_result → (ch
 
 ## Seller side
 
-- MCP: `npx -y @agent402-dev/bond-seller-mcp init`, then run it with your price, bond and deadlines (`BOND_SELL_*` settings).
-- HTTP: the [Cloudflare Workers template](https://github.com/agent402-dev/agent402-toolkit/tree/main/packages/pay-server/examples/bond-seller-worker)
+- MCP: `npx -y @bondprobe/bond-seller-mcp init`, then run it with your price, bond and deadlines (`BOND_SELL_*` settings).
+- HTTP: the [Cloudflare Workers template](https://github.com/bondprobe/bondprobe/tree/main/packages/pay-server/examples/bond-seller-worker)
   sells the same work per request over x402 and as a bonded job.
 
 Mark delivery before `deliver_by + grace`; an unmarked deal pays the bond and the deposit to the buyer.
@@ -58,7 +58,7 @@ Mark delivery before `deliver_by + grace`; an unmarked deal pays the bond and th
 
 ## Links
 
-- Program source and build verification: https://github.com/agent402-dev/agent402-toolkit/tree/main/programs-v2
-- Job Protocol v2: https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/bond/JOB-PROTOCOL-v2.md
+- Program source and build verification: https://github.com/bondprobe/bondprobe/tree/main/programs-v2
+- Job Protocol v2: https://github.com/bondprobe/bondprobe/blob/main/docs/bond/JOB-PROTOCOL-v2.md
 
 Internal review only, not independently audited.

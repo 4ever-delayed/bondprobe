@@ -1,0 +1,19 @@
+{
+  "name": "bondprobe-sell",
+  "displayName": "BondProbe Sell",
+  "description": "Let your agent sell one kind of job as a BondProbe Bond seller on Solana (seller bond, buyer deposit, result hash on chain) from your own seller wallet. Includes the sell-bonded-job skill.",
+  "author": {
+    "name": "BondProbe",
+    "url": "https://github.com/bondprobe"
+  },
+  "homepage": "https://github.com/bondprobe/bondprobe/tree/main/packages/bond-seller-mcp",
+  "repository": "https://github.com/bondprobe/bondprobe",
+  "license": "Apache-2.0",
+  "keywords": [
+    "solana",
+    "escrow",
+    "bond",
+    "mcp",
+    "agents"
+  ]
+}

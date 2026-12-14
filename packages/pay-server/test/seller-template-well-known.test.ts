@@ -3,7 +3,7 @@
 // the bare POST to /x402/job that discovery tools probe gets a 402 (paidRouteHandler, no input → 402).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { inspectDiscovery } from '@agent402-dev/pay-server/check402';
+import { inspectDiscovery } from '@bondprobe/pay-server/check402';
 import { OPENAPI_PATH, openApiX402, WELL_KNOWN_X402_PATH, wellKnownX402, X402_JOB_PATH } from '../examples/bond-seller-worker/well-known.js';
 
 const ORIGIN = 'https://seller.example';

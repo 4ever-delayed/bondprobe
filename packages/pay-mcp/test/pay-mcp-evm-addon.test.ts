@@ -1,5 +1,5 @@
 // Base (EVM) add-on split (queue 310, approval 103): pay-mcp loads viem and @x402/evm only when Base is turned on, and the npm
-// package leaves them to @agent402-dev/pay-mcp-evm. Solana-only starts never reach the Base libraries; a missing add-on is one clear
+// package leaves them to @bondprobe/pay-mcp-evm. Solana-only starts never reach the Base libraries; a missing add-on is one clear
 // error naming the package (Base refused, Solana unaffected). The Base signing code and rules are unchanged (evm-pay tests).
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,14 +7,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
-import { EVM_ADDON_PACKAGE, isMissingEvmAddon, loadEvmWalletLazy } from '@agent402-dev/pay-mcp/evm-load';
-import { EvmAuthorizationMismatch as FromErrors } from '@agent402-dev/pay-mcp/evm-errors';
-import { EvmAuthorizationMismatch as FromWallet } from '@agent402-dev/pay-mcp/evm-wallet';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
+import { EVM_ADDON_PACKAGE, isMissingEvmAddon, loadEvmWalletLazy } from '@bondprobe/pay-mcp/evm-load';
+import { EvmAuthorizationMismatch as FromErrors } from '@bondprobe/pay-mcp/evm-errors';
+import { EvmAuthorizationMismatch as FromWallet } from '@bondprobe/pay-mcp/evm-wallet';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const P = join(HERE, '../');
-const missing = (spec: string) => Object.assign(new Error(`Cannot find package '${spec}' imported from /x/node_modules/@agent402-dev/pay-mcp/dist/evm-wallet.js`), { code: 'ERR_MODULE_NOT_FOUND' });
+const missing = (spec: string) => Object.assign(new Error(`Cannot find package '${spec}' imported from /x/node_modules/@bondprobe/pay-mcp/dist/evm-wallet.js`), { code: 'ERR_MODULE_NOT_FOUND' });
 const policy = () => policyFromEnv({ X402_NETWORK: 'devnet', X402_ALLOWED_DOMAINS: 'api.good.test', X402_TRUSTED_PAY_TO: '0x2222222222222222222222222222222222222222' });
 
 describe('pay-mcp Base add-on loading', () => {
@@ -83,8 +83,8 @@ describe('pay-mcp start-up never reaches the Base libraries statically', () => {
     const prep = readFileSync(join(P, '../../scripts/prepare-npm.ts'), 'utf8');
     expect(prep).toContain("const EVM_ADDON_DEPS = ['viem', '@x402/evm'] as const;");
     expect(prep).toMatch(/make\('pay-mcp',[\s\S]*?dependencies: withoutEvm\(deps\('pay-mcp'/);
-    expect(prep).toContain("peerDependenciesMeta: { '@agent402-dev/pay-mcp-evm': { optional: true } }");
-    expect(prep).toContain("name: '@agent402-dev/pay-mcp-evm'");
+    expect(prep).toContain("peerDependenciesMeta: { '@bondprobe/pay-mcp-evm': { optional: true } }");
+    expect(prep).toContain("name: '@bondprobe/pay-mcp-evm'");
   });
 
   it('README, agent install guide and add-on README say how to add it', () => {

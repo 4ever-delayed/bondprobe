@@ -34,10 +34,10 @@ export async function initWallet(o: InitOptions = {}): Promise<InitResult> {
   }
   const usdc = policyFromEnv({ X402_NETWORK: network }).mints.USDC;
   const env: Record<string, string> = { X402_KEYPAIR_PATH: path, ...(network === 'devnet' ? { X402_NETWORK: 'devnet' } : {}), X402_MAX_USD: '0.05', X402_MAX_USD_PER_DAY: '1' };
-  const connect = ['claude mcp add a402-pay', ...Object.entries(env).map(([k, v]) => `-e ${k}="${v}"`), '-- npx -y @agent402-dev/pay-mcp'].join(' ');
-  const json = JSON.stringify({ mcpServers: { 'a402-pay': { command: 'npx', args: ['-y', '@agent402-dev/pay-mcp'], env } } }, null, 2).split('\n').map((l) => `   ${l}`).join('\n');
+  const connect = ['claude mcp add bondprobe-pay', ...Object.entries(env).map(([k, v]) => `-e ${k}="${v}"`), '-- npx -y @bondprobe/pay-mcp'].join(' ');
+  const json = JSON.stringify({ mcpServers: { 'bondprobe-pay': { command: 'npx', args: ['-y', '@bondprobe/pay-mcp'], env } } }, null, 2).split('\n').map((l) => `   ${l}`).join('\n');
   const text = [
-    `Created a payment wallet for @agent402-dev/pay-mcp (${network}).`,
+    `Created a payment wallet for @bondprobe/pay-mcp (${network}).`,
     '',
     `  Address:  ${address}`,
     `  Key file: ${path}`,

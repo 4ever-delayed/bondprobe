@@ -1,7 +1,7 @@
 // Usage: npm run holders -- <mint address> [--scan]
 //   --scan : if getTokenLargestAccounts is blocked, fall back to getProgramAccounts (only for tokens with few holder accounts)
 import 'dotenv/config';
-import { checkHolders, makeConnection, rpcHolderReader } from '@agent402-dev/check-engine/index';
+import { checkHolders, makeConnection, rpcHolderReader } from '@bondprobe/check-engine/index';
 
 const mint = process.argv[2];
 if (!mint) {

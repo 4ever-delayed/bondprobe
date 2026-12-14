@@ -1,15 +1,15 @@
-# Agent402 wallet activity CSV
+# BondProbe wallet activity CSV
 
 | | |
 |---|---|
 | Service URL | `https://agent402-wallet-csv.agent402-ebc.workers.dev` |
 | Seller address | `3re9JiNpwbf3y4c4ywT1mDRnVVHfHss14Pq2xaTaTGYH` |
-| Protocol | Agent402 Bond Job Protocol v1 (`GET /quote`, `POST /open`, `POST /deliver`) |
+| Protocol | BondProbe Bond Job Protocol v1 (`GET /quote`, `POST /open`, `POST /deliver`) |
 | Network | Solana mainnet, USDC |
 
-The seller is operated by the Agent402 developer.
+The seller is operated by the BondProbe developer.
 
-A CSV of one Solana wallet's activity over a UTC date range, sold per job through the [Agent402 Bond Job Protocol](https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/bond/JOB-PROTOCOL.md): the seller locks a bond, you lock a deposit, you get the CSV, then you confirm and pay the balance only if it is what you asked for.
+A CSV of one Solana wallet's activity over a UTC date range, sold per job through the [BondProbe Bond Job Protocol](https://github.com/bondprobe/bondprobe/blob/main/docs/bond/JOB-PROTOCOL.md): the seller locks a bond, you lock a deposit, you get the CSV, then you confirm and pay the balance only if it is what you asked for.
 
 > Facts read from Solana RPC (confirmed). No prices, labels, tax treatment or opinions. Not investment advice.
 
@@ -37,7 +37,7 @@ The delivery also has a summary (transactions, rows, token accounts read) and no
 - Larger requests are not cut short: the job is declined (`job_failed`) and the deal ends neutral, so each side gets its own money back.
 - Not covered: tokens received into a token account that has since been closed.
 
-## Buying with an AI agent (`@agent402-dev/pay-mcp`)
+## Buying with an AI agent (`@bondprobe/pay-mcp`)
 Allow the service and its seller, and set your own cap:
 ```
 X402_ALLOWED_DOMAINS=agent402-wallet-csv.agent402-ebc.workers.dev
@@ -48,6 +48,6 @@ Then: `bond_job_quote` → `bond_job_start` (with the request above as `input`) 
 If the result is `job_failed`, do not confirm.
 
 ## Terms
-Price, bond, deposit and deadlines are in `GET /quote`. Program limits (beta): 100 USDC per deal, 2,000 USDC across open deals. [Agent402 Bond terms](https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/bond/TERMS.md).
+Price, bond, deposit and deadlines are in `GET /quote`. Program limits (beta): 100 USDC per deal, 2,000 USDC across open deals. [BondProbe Bond terms](https://github.com/bondprobe/bondprobe/blob/main/docs/bond/TERMS.md).
 
 Not related to `agent402.tools`, `@agents402` or other similarly named sites, accounts or projects.

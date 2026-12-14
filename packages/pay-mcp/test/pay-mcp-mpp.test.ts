@@ -5,10 +5,10 @@ import { join } from 'node:path';
 import { Keypair } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
 import { encodePaymentRequiredHeader } from '@x402/core/http';
-import { createAgent } from '@agent402-dev/pay-mcp/agent';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { NETWORKS, policyFromEnv, type PolicyEnv } from '@agent402-dev/pay-mcp/policy';
-import { MPP_NOT_PAID, decodeMppRequest, mppOption, parseMppChallenges } from '@agent402-dev/pay-mcp/mpp';
+import { createAgent } from '@bondprobe/pay-mcp/agent';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { NETWORKS, policyFromEnv, type PolicyEnv } from '@bondprobe/pay-mcp/policy';
+import { MPP_NOT_PAID, decodeMppRequest, mppOption, parseMppChallenges } from '@bondprobe/pay-mcp/mpp';
 
 const TRUSTED = Keypair.generate().publicKey.toBase58();
 const OTHER = Keypair.generate().publicKey.toBase58();

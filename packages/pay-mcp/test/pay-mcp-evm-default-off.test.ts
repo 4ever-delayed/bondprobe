@@ -7,13 +7,13 @@ import { Keypair } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
 import { encodePaymentRequiredHeader } from '@x402/core/http';
 import type { PaymentRequirements } from '@x402/core/types';
-import { createAgent } from '@agent402-dev/pay-mcp/agent';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { NETWORKS, policyFromEnv, type PolicyEnv } from '@agent402-dev/pay-mcp/policy';
-import { createPayServer } from '@agent402-dev/pay-mcp/tools';
+import { createAgent } from '@bondprobe/pay-mcp/agent';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { NETWORKS, policyFromEnv, type PolicyEnv } from '@bondprobe/pay-mcp/policy';
+import { createPayServer } from '@bondprobe/pay-mcp/tools';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { evmConfigFromEnv } from '@agent402-dev/pay-mcp/evm-config';
+import { evmConfigFromEnv } from '@bondprobe/pay-mcp/evm-config';
 
 const TRUSTED = Keypair.generate().publicKey.toBase58();
 const EVM_PAY_TO = '0x1111111111111111111111111111111111111111';

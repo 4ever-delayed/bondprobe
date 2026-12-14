@@ -1,10 +1,10 @@
-// @agent402-dev/langchain-tools — a pre-pay check for LangChain.js agents (queue 394, plan 136 ④, approval 149).
+// @bondprobe/langchain-tools — a pre-pay check for LangChain.js agents (queue 394, plan 136 ④, approval 149).
 // check402Tool() returns a LangChain StructuredTool named "check402" for createAgent / bindTools / ToolNode.
 // Read only: one HTTP request to the URL without a payment header (redirects not followed); nothing is signed or paid, no key is read.
-// The check itself (and its refusal rules for private targets) is the same runCheck402 as @agent402-dev/ai-sdk-tools.
+// The check itself (and its refusal rules for private targets) is the same runCheck402 as @bondprobe/ai-sdk-tools.
 import { tool } from '@langchain/core/tools';
 import { z } from 'zod';
-import { runCheck402, targetProblem, type Check402Result, type Check402ToolOptions } from '@agent402-dev/ai-sdk-tools';
+import { runCheck402, targetProblem, type Check402Result, type Check402ToolOptions } from '@bondprobe/ai-sdk-tools';
 
 export { runCheck402, targetProblem, type Check402Result, type Check402ToolOptions };
 

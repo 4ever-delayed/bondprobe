@@ -1,10 +1,10 @@
 {
-  "name": "@agent402-dev/check-mcp",
+  "name": "@bondprobe/check-mcp",
   "version": "0.3.3",
-  "mcpName": "io.github.agent402-dev/a402-check-mcp",
+  "mcpName": "io.github.bondprobe/check-mcp",
   "private": true,
   "description": "MCP server (stdio) returning factual on-chain information about Solana token mints, with evidence addresses. No judgments or investment advice.",
-  "author": "Agent402",
+  "author": "BondProbe",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@agent402-dev/check-engine": "0.2.1",
+    "@bondprobe/check-engine": "0.2.1",
     "zod": "^4.6.7"
   }
 }

@@ -1,6 +1,6 @@
-# Installing @agent402-dev/bond-seller-mcp (for AI agents such as Cline)
+# Installing @bondprobe/bond-seller-mcp (for AI agents such as Cline)
 
-bond-seller-mcp is a local MCP server (stdio) that lets an agent sell one kind of job as an Agent402 Bond seller on Solana: the seller locks a bond, the buyer locks a deposit, the agent does the work and delivery is marked on chain. It signs with a seller wallet on the user's own machine. Without settings it starts, explains what is missing, and sells nothing.
+bond-seller-mcp is a local MCP server (stdio) that lets an agent sell one kind of job as a BondProbe Bond seller on Solana: the seller locks a bond, the buyer locks a deposit, the agent does the work and delivery is marked on chain. It signs with a seller wallet on the user's own machine. Without settings it starts, explains what is missing, and sells nothing.
 
 > Beta. Internal review only, not independently audited. Not investment advice.
 
@@ -19,7 +19,7 @@ Add this to the MCP settings (for Cline: `cline_mcp_settings.json`):
   "mcpServers": {
     "bond-seller": {
       "command": "npx",
-      "args": ["-y", "@agent402-dev/bond-seller-mcp"]
+      "args": ["-y", "@bondprobe/bond-seller-mcp"]
     }
   }
 }
@@ -32,7 +32,7 @@ Check it works: call `sell_status`. Until the settings below are set, it lists w
 Ask the user before doing this. Run:
 
 ```bash
-npx -y @agent402-dev/bond-seller-mcp init
+npx -y @bondprobe/bond-seller-mcp init
 ```
 
 It creates `~/.agent402/seller-wallet.json` (never overwriting an existing file) and prints the address. The key stays on the machine. Do not print or copy the key file contents. The user funds the address.
@@ -67,4 +67,4 @@ Add an `env` block. Every value below must come from the user; do not invent pri
 - Hand in work with `sell_submit`, or give up with `sell_decline` so the deal ends with each side getting its own money back.
 - Keep the job store file (`~/.agent402/seller-jobs.json` by default): delivery must still be marked after a restart.
 
-More: https://github.com/agent402-dev/agent402-toolkit/blob/main/packages/bond-seller-mcp/README.md
+More: https://github.com/bondprobe/bondprobe/blob/main/packages/bond-seller-mcp/README.md

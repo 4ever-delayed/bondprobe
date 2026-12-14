@@ -1,40 +1,40 @@
 {
-  "name": "agent402",
+  "name": "bondprobe",
   "interface": {
-    "displayName": "Agent402"
+    "displayName": "BondProbe"
   },
   "plugins": [
     {
-      "name": "agent402-pay",
+      "name": "bondprobe-pay",
       "source": {
         "source": "local",
-        "path": "./plugins/agent402-pay"
+        "path": "./plugins/bondprobe-pay"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "description": "Let your agent pay x402 APIs in USDC on Solana (Base optional, off by default) and buy Agent402 Bond jobs from your own wallet, within allowlists and limits you set. With no configuration every payment is refused. Includes the buy-bonded-job skill."
+      "description": "Let your agent pay x402 APIs in USDC on Solana (Base optional, off by default) and buy BondProbe Bond jobs from your own wallet, within allowlists and limits you set. With no configuration every payment is refused. Includes the buy-bonded-job skill."
     },
     {
-      "name": "agent402-sell",
+      "name": "bondprobe-sell",
       "source": {
         "source": "local",
-        "path": "./plugins/agent402-sell"
+        "path": "./plugins/bondprobe-sell"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "description": "Let your agent sell one kind of job as an Agent402 Bond seller on Solana (seller bond, buyer deposit, result hash on chain) from your own seller wallet. Includes the sell-bonded-job skill."
+      "description": "Let your agent sell one kind of job as a BondProbe Bond seller on Solana (seller bond, buyer deposit, result hash on chain) from your own seller wallet. Includes the sell-bonded-job skill."
     },
     {
-      "name": "agent402-check",
+      "name": "bondprobe-check",
       "source": {
         "source": "local",
-        "path": "./plugins/agent402-check"
+        "path": "./plugins/bondprobe-check"
       },
       "policy": {
         "installation": "AVAILABLE",

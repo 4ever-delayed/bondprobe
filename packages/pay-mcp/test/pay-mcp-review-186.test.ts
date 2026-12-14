@@ -1,11 +1,11 @@
 // 186: pay-mcp fixes from the external scan of packages/pay-mcp/src: public-host check for requests outside the payment
 // allowlist, Bond per-recipient daily caps, receipts must name the known settlement transaction.
 import { describe, expect, it } from 'vitest';
-import { publicHostProblem, hostTextBlocked } from '@agent402-dev/pay-mcp/netguard';
-import { directoryUrlProblem } from '@agent402-dev/pay-mcp/bond-directory';
-import { dailyCheck } from '@agent402-dev/pay-mcp/bond-sign';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
-import { checkReceipt } from '@agent402-dev/pay-mcp/receipt';
+import { publicHostProblem, hostTextBlocked } from '@bondprobe/pay-mcp/netguard';
+import { directoryUrlProblem } from '@bondprobe/pay-mcp/bond-directory';
+import { dailyCheck } from '@bondprobe/pay-mcp/bond-sign';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
+import { checkReceipt } from '@bondprobe/pay-mcp/receipt';
 
 describe('186 public-host check', () => {
   it('private names and addresses are refused by text; names resolving to private addresses are refused after lookup', async () => {

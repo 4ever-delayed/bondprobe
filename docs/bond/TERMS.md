@@ -1,4 +1,4 @@
-# Agent402 Bond — Terms of Use (Beta)
+# BondProbe Bond — Terms of Use (Beta)
 
 **Effective 2026-11-22 for program `9hiCZZ6ddFG9oJBR1Su43Pj4JRFHeHC5cGiCgXtTuAaK` (version 1).**
 
@@ -6,7 +6,7 @@
 
 ## 1. What this is
 
-Agent402 Bond is open-source software: a Solana program (program id `9hiCZZ6ddFG9oJBR1Su43Pj4JRFHeHC5cGiCgXtTuAaK`) plus client code. It lets a seller and a buyer lock a performance bond and an optional deposit for one deal. The program decides what happens to that money using only two kinds of evidence: the parties' signatures and the Solana network clock.
+BondProbe Bond is open-source software: a Solana program (program id `9hiCZZ6ddFG9oJBR1Su43Pj4JRFHeHC5cGiCgXtTuAaK`) plus client code. It lets a seller and a buyer lock a performance bond and an optional deposit for one deal. The program decides what happens to that money using only two kinds of evidence: the parties' signatures and the Solana network clock.
 
 Nobody, including the people who publish this software, holds your funds or can move a deal's funds outside the rules below.
 
@@ -90,4 +90,4 @@ These terms may be updated for future program versions. A deal stays under the t
 
 ## 14. Contact
 
-Security reports and questions about these terms: agent402-security.discern669@passinbox.com. Announcements: @A402_official on X. Please report suspected vulnerabilities privately by email before any public disclosure. Other bug reports: https://github.com/agent402-dev/agent402-toolkit/issues
+Security reports and questions about these terms: agent402-security.discern669@passinbox.com. Announcements: @A402_official on X. Please report suspected vulnerabilities privately by email before any public disclosure. Other bug reports: https://github.com/bondprobe/bondprobe/issues

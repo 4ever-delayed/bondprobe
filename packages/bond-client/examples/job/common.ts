@@ -1,5 +1,5 @@
 // Shared helpers for the bonded-job example: sending by polling, and the buyer's signed delivery request
-// (Agent402 Bond Job Protocol v1, see docs/bond/JOB-PROTOCOL.md).
+// (BondProbe Bond Job Protocol v1, see docs/bond/JOB-PROTOCOL.md).
 import { createPrivateKey, sign } from 'node:crypto';
 import type { Connection, Keypair, Transaction } from '@solana/web3.js';
 import { deliverMessage, type JobOpen, type JobQuote, type Terms, toBase64 } from '../../src/index.js';

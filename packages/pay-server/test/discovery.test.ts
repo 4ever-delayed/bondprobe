@@ -6,10 +6,10 @@ import { decodePaymentRequiredHeader } from '@x402/core/http';
 import type { FacilitatorClient } from '@x402/core/server';
 import type { SupportedResponse } from '@x402/core/types';
 import { Keypair } from '@solana/web3.js';
-import { createPaymentGate, SOLANA_DEVNET, type GateConfig } from '@agent402-dev/pay-server';
-import { clearSupportedCache } from '@agent402-dev/pay-server/x402';
-import { ataOf, SPL_TOKEN, type ChainReader } from '@agent402-dev/pay-server/chain';
-import { bazaarDeclaration, discoveryProblems, DISCOVERY_DESCRIPTION_MAX, type DiscoveryConfig } from '@agent402-dev/pay-server/discovery';
+import { createPaymentGate, SOLANA_DEVNET, type GateConfig } from '@bondprobe/pay-server';
+import { clearSupportedCache } from '@bondprobe/pay-server/x402';
+import { ataOf, SPL_TOKEN, type ChainReader } from '@bondprobe/pay-server/chain';
+import { bazaarDeclaration, discoveryProblems, DISCOVERY_DESCRIPTION_MAX, type DiscoveryConfig } from '@bondprobe/pay-server/discovery';
 
 const PAY_TO = Keypair.generate().publicKey.toBase58();
 const FEE = Keypair.generate().publicKey.toBase58();
@@ -114,11 +114,11 @@ describe('x402 discovery metadata (optional)', () => {
 
 describe('pay-server README: Discovery metadata section', () => {
   const md = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
-  const sec = md.slice(md.indexOf('## Discovery metadata (optional)'), md.indexOf('## Agent402 Bond, seller side'));
+  const sec = md.slice(md.indexOf('## Discovery metadata (optional)'), md.indexOf('## BondProbe Bond, seller side'));
   it('the code example builds metadata the gate accepts, and the limits it states match the code', () => {
     expect(sec.length).toBeGreaterThan(100);
     const code = /```ts\n([\s\S]*?)```/.exec(sec)![1];
-    expect(code).toContain("from '@agent402-dev/pay-server/discovery'");
+    expect(code).toContain("from '@bondprobe/pay-server/discovery'");
     const d: DiscoveryConfig = {
       bazaar: bazaarDeclaration({
         method: 'POST', bodyType: 'text', example: 'hello world', inputSchema: { type: 'string', minLength: 1 },

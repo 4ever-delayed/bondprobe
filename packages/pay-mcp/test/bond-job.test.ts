@@ -1,4 +1,4 @@
-// Agent402 Bond Job Protocol v1 end to end, in one process: seller (pay-server bondJobHandler) ↔ buyer agent (pay-mcp bond_job_*),
+// BondProbe Bond Job Protocol v1 end to end, in one process: seller (pay-server bondJobHandler) ↔ buyer agent (pay-mcp bond_job_*),
 // over a fake chain that records open and mark like the program. Includes a lying seller and bad requests.
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,14 +6,14 @@ import { join } from 'node:path';
 import { Keypair, PublicKey } from '@solana/web3.js';
 import { createKeyPairSignerFromBytes, signBytes } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
-import { checkJobQuote, deliverMessage, JOB_PROTOCOL, toBase64, verifyDeliverSignature } from '@agent402-dev/bond-client/job';
-import { bondJobService, createBondSeller, JOB_FAILED, JobFailed, memoryBondStore, type BondJobStore, type BondSigner, type BondTermsConfig } from '@agent402-dev/pay-server/bond';
-import { t2 } from '@agent402-dev/bond-client/rules';
-import { BOND_PROGRAM } from '@agent402-dev/pay-mcp/bond';
-import { bondConfirmAndPay, bondPolicyFromEnv } from '@agent402-dev/pay-mcp/bond-sign';
-import { bondJobQuote, bondJobResult, bondJobStart, type BondJobDeps } from '@agent402-dev/pay-mcp/bond-job';
-import { jsonlHistory } from '@agent402-dev/pay-mcp/history';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
+import { checkJobQuote, deliverMessage, JOB_PROTOCOL, toBase64, verifyDeliverSignature } from '@bondprobe/bond-client/job';
+import { bondJobService, createBondSeller, JOB_FAILED, JobFailed, memoryBondStore, type BondJobStore, type BondSigner, type BondTermsConfig } from '@bondprobe/pay-server/bond';
+import { t2 } from '@bondprobe/bond-client/rules';
+import { BOND_PROGRAM } from '@bondprobe/pay-mcp/bond';
+import { bondConfirmAndPay, bondPolicyFromEnv } from '@bondprobe/pay-mcp/bond-sign';
+import { bondJobQuote, bondJobResult, bondJobStart, type BondJobDeps } from '@bondprobe/pay-mcp/bond-job';
+import { jsonlHistory } from '@bondprobe/pay-mcp/history';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
 import { BH, chain, NOW } from './helpers/bond-fake-chain.js';
 
 const U = 1_000_000n;

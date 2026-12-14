@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { Keypair, PublicKey } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
-import { checkLiquidity, checkLocks, firstUnlock, uiAmount, type ChainReader } from '@agent402-dev/check-engine/index';
-import { guardrailViolations } from '@agent402-dev/check-engine/guardrail';
-import { decodeStreamflowContract, isGenuineStreamflowContract } from '@agent402-dev/check-engine/locks/streamflow';
-import { streamflowEscrow } from '@agent402-dev/check-engine/holders/registry';
+import { checkLiquidity, checkLocks, firstUnlock, uiAmount, type ChainReader } from '@bondprobe/check-engine/index';
+import { guardrailViolations } from '@bondprobe/check-engine/guardrail';
+import { decodeStreamflowContract, isGenuineStreamflowContract } from '@bondprobe/check-engine/locks/streamflow';
+import { streamflowEscrow } from '@bondprobe/check-engine/holders/registry';
 
 // ---------- Mainnet fixture replay ----------
 interface Rec {

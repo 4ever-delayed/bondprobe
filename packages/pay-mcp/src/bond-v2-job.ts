@@ -1,9 +1,9 @@
-// Agent402 Bond v2 as an 8183-style job (compatible mapping, not the standard), buyer side: job status and reject with a reason code.
+// BondProbe Bond v2 as an 8183-style job (compatible mapping, not the standard), buyer side: job status and reject with a reason code.
 // Nothing here signs or moves funds. Reject is client metadata only: Bond v2 has no single-party refund, so the buyer simply does not
 // accept, and once the review window ends anyone settles (bond_v2_settle). Limits, allowlists and confirmations are unchanged.
 import {
   isMachineReason, normalizeReason, OUTCOME_NAMES, statusOfOutcome, type JobStatus, type ReasonCode,
-} from '@agent402-dev/bond-client/job-8183-core';
+} from '@bondprobe/bond-client/job-8183-core';
 import { record } from './bond-sign.js';
 import { readDeal, type BondV2Deps } from './bond-v2.js';
 import { acceptDeadlineV2, type DealV2, markDeadlineV2, timeOutcomeV2 } from './bond-v2-tx.js';
@@ -43,7 +43,7 @@ export function jobView(st: DealV2, now: bigint): JobView {
 /** bond_v2_job_status: read-only. */
 export async function bondV2JobStatus(d: BondV2Deps, deal: string) {
   const st = await readDeal(d, deal);
-  if (!st) return refused(['not an Agent402 Bond v2 deal (or already closed)']);
+  if (!st) return refused(['not a BondProbe Bond v2 deal (or already closed)']);
   const me = d.signer?.address;
   const role = me === st.buyer ? 'client' : me === st.seller ? 'provider' : st.arbiter && me === st.arbiter ? 'evaluator' : 'observer';
   const v = jobView(st, await d.clock());
@@ -61,7 +61,7 @@ export async function bondV2JobStatus(d: BondV2Deps, deal: string) {
 export async function bondV2Reject(d: BondV2Deps, deal: string, reason?: unknown, note?: string) {
   if (!d.signer) return refused(['no wallet configured (X402_KEYPAIR_PATH)']);
   const st = await readDeal(d, deal);
-  if (!st) return refused(['not an Agent402 Bond v2 deal (or already closed)']);
+  if (!st) return refused(['not a BondProbe Bond v2 deal (or already closed)']);
   if (st.buyer !== d.signer.address) return refused(['only the buyer of this deal can reject it']);
   if (st.state === 'Settled') return refused(['the deal is already settled']);
   const code: ReasonCode = normalizeReason(reason);

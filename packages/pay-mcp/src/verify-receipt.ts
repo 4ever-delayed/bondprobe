@@ -1,4 +1,4 @@
-// Standalone check of a seller's signed x402 receipt (header x-agent402-receipt from @agent402-dev/pay-server), for anyone
+// Standalone check of a seller's signed x402 receipt (header x-agent402-receipt from @bondprobe/pay-server), for anyone
 // holding one: a buyer later, a seller, or a third party in a dispute. Always checks the signature; checks the request,
 // response, signer and on-chain payment only for what is given. Read only: never signs or pays.
 import { getBase58Encoder } from '@solana/kit';

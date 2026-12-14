@@ -1,10 +1,10 @@
 import { Keypair } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
-import * as client from '@agent402-dev/bond-client/v2';
-import * as job from '@agent402-dev/bond-client/job-8183';
-import { bondV2JobStatus, bondV2Reject, jobView } from '@agent402-dev/pay-mcp/bond-v2-job';
-import * as tx from '@agent402-dev/pay-mcp/bond-v2-tx';
-import type { BondV2Deps } from '@agent402-dev/pay-mcp/bond-v2';
+import * as client from '@bondprobe/bond-client/v2';
+import * as job from '@bondprobe/bond-client/job-8183';
+import { bondV2JobStatus, bondV2Reject, jobView } from '@bondprobe/pay-mcp/bond-v2-job';
+import * as tx from '@bondprobe/pay-mcp/bond-v2-tx';
+import type { BondV2Deps } from '@bondprobe/pay-mcp/bond-v2';
 
 const PROGRAM = client.BOND_V2_PROGRAM_ID.toBase58();
 const T0 = 1_800_000_000n;

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @agent402-dev/bond-seller-mcp. With no command it runs the MCP server (stdio). Settings: environment variables (README).
+// @bondprobe/bond-seller-mcp. With no command it runs the MCP server (stdio). Settings: environment variables (README).
 // Commands: init (create a dedicated seller wallet key file), help
 import { generateKeyPairSync } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -7,17 +7,17 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { Keypair, PublicKey } from '@solana/web3.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import * as bond from '@agent402-dev/bond-client';
+import * as bond from '@bondprobe/bond-client';
 import { sellerConfigFromEnv } from './config.js';
 import { serveHttp } from './http.js';
 import { buildSeller, loadKeypair, type BuiltSeller } from './seller.js';
 import { createSellerServer, serialRunner } from './tools.js';
 
 const log = (s: string) => console.error(`[bond-seller] ${s}`); // stdout is for MCP
-const HELP = `@agent402-dev/bond-seller-mcp
+const HELP = `@bondprobe/bond-seller-mcp
 
-  npx -y @agent402-dev/bond-seller-mcp               run the MCP server (stdio)
-  npx -y @agent402-dev/bond-seller-mcp init [--path <file>]
+  npx -y @bondprobe/bond-seller-mcp               run the MCP server (stdio)
+  npx -y @bondprobe/bond-seller-mcp init [--path <file>]
                                                      create a dedicated seller wallet key file (default ~/.agent402/seller-wallet.json)
 `;
 const [cmd, ...args] = process.argv.slice(2);

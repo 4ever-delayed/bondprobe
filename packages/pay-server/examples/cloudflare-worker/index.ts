@@ -1,5 +1,5 @@
-// @agent402-dev/pay-server example: Cloudflare Worker. A402 (v1) is deprecated; switched to PREQ.
-// Payments: USDC + PREQ. Rate samples are stored in a Durable Object (RateStore), recorded by an hourly cron.
+// @bondprobe/pay-server example: Cloudflare Worker, paid in USDC. A402 (v1) is deprecated and not used here.
+// PREQ is off unless you set the var X402_PREQ = "on"; then PREQ rate samples are stored in a Durable Object (RateStore), recorded by an hourly cron.
 // Example wrangler.toml:
 //   main = "index.ts"
 //   compatibility_flags = ["nodejs_compat"]
@@ -13,9 +13,9 @@ import { DurableObject } from 'cloudflare:workers';
 import {
   createPaymentGate, createRateBook, KNOWN_FACILITATORS, PREQ_MAINNET, rpcChain, SOLANA_MAINNET, USDC_MAINNET,
   type DailyRate, type PriceSample, type RateStore,
-} from '@agent402-dev/pay-server';
+} from '@bondprobe/pay-server';
 
-interface Env { PAY_TO: string; RPC_URL: string; RATES: DurableObjectNamespace<RateStoreDO> }
+interface Env { PAY_TO: string; RPC_URL: string; X402_PREQ?: string; RATES: DurableObjectNamespace<RateStoreDO> }
 
 /** RateStore backed by a Durable Object (SQLite-backed KV) */
 export class RateStoreDO extends DurableObject<Env> {
@@ -39,14 +39,14 @@ let gate: ReturnType<typeof createPaymentGate> | null = null;
 function gateFor(env: Env) {
   if (gate) return gate;
   const chain = rpcChain(env.RPC_URL);
-  const rates = createRateBook({ store: rateStore(env), fetcher: chain.accounts }); // PREQ pool (pay-server src/preq.ts)
+  const rates = env.X402_PREQ === 'on' ? createRateBook({ store: rateStore(env), fetcher: chain.accounts }) : null; // PREQ pool (pay-server src/preq.ts)
   gate = createPaymentGate({
     network: SOLANA_MAINNET,
     payTo: env.PAY_TO,
     priceUsd: 0.02, // example setting
     usdc: USDC_MAINNET,
-    // Stops here with an error if the PREQ mint is empty
-    preq: { asset: PREQ_MAINNET, rate: () => rates.today() },
+    // Off by default. With X402_PREQ = "on": stops here with an error if the PREQ mint is empty
+    ...(rates ? { preq: { asset: PREQ_MAINNET, rate: () => rates.today() } } : {}),
     facilitators: [KNOWN_FACILITATORS.payai, KNOWN_FACILITATORS.dexter],
     chain,
     resource: { description: 'Example paid resource', serviceName: 'example' },
@@ -60,6 +60,7 @@ export default {
     return gateFor(env).withPayment(async (_r, p) => Response.json({ message: 'paid content', paidWith: p.asset }))(req);
   },
   async scheduled(_c: ScheduledController, env: Env): Promise<void> {
+    if (env.X402_PREQ !== 'on') return;
     const chain = rpcChain(env.RPC_URL);
     await createRateBook({ store: rateStore(env), fetcher: chain.accounts }).record().catch(() => undefined);
   },

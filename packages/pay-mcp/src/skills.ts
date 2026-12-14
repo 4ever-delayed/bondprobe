@@ -9,7 +9,7 @@ export const SKILLS_EXTENSION = 'io.modelcontextprotocol/skills';
 
 const BUY_BONDED_JOB = `---
 name: buy-bonded-job
-description: Buy work from a seller with @agent402-dev/pay-mcp, either per request over x402 or as an Agent402 Bond v2 job (seller bond, buyer deposit, accept after checking the result). Use when the user asks to find sellers, check a price, buy a job or pay a seller.
+description: Buy work from a seller with @bondprobe/pay-mcp, either per request over x402 or as a BondProbe Bond v2 job (seller bond, buyer deposit, accept after checking the result). Use when the user asks to find sellers, check a price, buy a job or pay a seller.
 ---
 
 # Buy a job with pay-mcp
@@ -28,7 +28,7 @@ Show the user the price, the seller, and for bonded jobs the seller bond, the de
 
 Call \`x402_fetch\` with the \`quoteId\` from \`x402_quote\`, so the payment is refused if the price or recipient changed. Result \`paid\` returns the response; \`refused\` means nothing was signed; \`failed\` means a payment was signed but the request did not complete: check \`payment_history\` before retrying, never retry blindly.
 
-## 2b. Bonded job (Agent402 Bond v2)
+## 2b. Bonded job (BondProbe Bond v2)
 
 1. \`bond_v2_quote\` on the seller URL: check the terms again, including any non-refundable share or arbiter.
 2. \`bond_v2_start\` with the exact input the seller's quote describes. pay-mcp rebuilds the transaction, checks it byte for byte and asks the user before locking the deposit. Keep the returned deal address.
@@ -46,7 +46,7 @@ For v1 sellers the order is \`bond_job_quote\` → \`bond_job_start\` → \`bond
 - If a tool says a human must confirm and the client cannot ask, stop and tell the user.
 - Amounts are in USDC unless the result says otherwise. Do not convert or speculate about token prices.
 
-Try it without a wallet first: https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/getting-started.md#try-it-in-one-minute-no-wallet-nothing-paid
+Try it without a wallet first: https://github.com/bondprobe/bondprobe/blob/main/docs/getting-started.md#try-it-in-one-minute-no-wallet-nothing-paid
 `;
 
 export interface ServedSkill { name: string; uri: string; text: string; frontmatter: Record<string, string>; digest: string; size: number }

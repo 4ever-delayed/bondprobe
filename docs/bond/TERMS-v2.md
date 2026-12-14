@@ -1,6 +1,6 @@
-# Agent402 Bond v2 — Terms of Use
+# BondProbe Bond v2 — Terms of Use
 
-Status: Bond v2 program `Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev` on Solana mainnet (beta), deployed 2026-11-24, upgrade authority removed. These terms apply to every deal opened in this program. The toolkit supports v2 from `@agent402-dev/bond-client` 0.3.0, `pay-server` 0.7.0, `pay-mcp` 0.11.0 and `bond-seller-mcp` 0.3.0. Bond v1 deals stay under [`TERMS.md`](TERMS.md).
+Status: Bond v2 program `Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev` on Solana mainnet (beta), deployed 2026-11-24, upgrade authority removed. These terms apply to every deal opened in this program. The toolkit supports v2 from `@bondprobe/bond-client` 0.3.0, `pay-server` 0.7.0, `pay-mcp` 0.11.0 and `bond-seller-mcp` 0.3.0. Bond v1 deals stay under [`TERMS.md`](TERMS.md).
 
 Plain-language summary: two parties lock money in a Solana program for one job. The program follows only signatures and the network clock. It never judges whether the work is good.
 
@@ -82,4 +82,4 @@ You are responsible for following the laws that apply to you and for what you bu
 
 ## 14. Changes and contact
 
-A deal stays under the terms and program version in force when it was opened. Security reports and questions: agent402-security.discern669@passinbox.com (please report suspected vulnerabilities privately first). Other issues: https://github.com/agent402-dev/agent402-toolkit/issues
+A deal stays under the terms and program version in force when it was opened. Security reports and questions: agent402-security.discern669@passinbox.com (please report suspected vulnerabilities privately first). Other issues: https://github.com/bondprobe/bondprobe/issues

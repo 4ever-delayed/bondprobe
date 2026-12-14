@@ -5,11 +5,11 @@ import { Keypair } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
 import type { FacilitatorClient } from '@x402/core/server';
 import type { SettleResponse, SupportedResponse } from '@x402/core/types';
-import { SOLANA_MAINNET, USDC_MAINNET, type ChainReader, type LedgerEntry } from '@agent402-dev/pay-server';
-import { clearSupportedCache, SUPPORTED_TIMEOUT_MS, withTimeLimit } from '@agent402-dev/pay-server/x402';
-import { ataOf, SPL_TOKEN } from '@agent402-dev/pay-server/chain';
-import { BASE_MAINNET } from '@agent402-dev/pay-server/evm';
-import { type PaidRoute, paidRouteHandler, storageLedger } from '@agent402-dev/pay-server/route';
+import { SOLANA_MAINNET, USDC_MAINNET, type ChainReader, type LedgerEntry } from '@bondprobe/pay-server';
+import { clearSupportedCache, SUPPORTED_TIMEOUT_MS, withTimeLimit } from '@bondprobe/pay-server/x402';
+import { ataOf, SPL_TOKEN } from '@bondprobe/pay-server/chain';
+import { BASE_MAINNET } from '@bondprobe/pay-server/evm';
+import { type PaidRoute, paidRouteHandler, storageLedger } from '@bondprobe/pay-server/route';
 
 const pk = () => Keypair.generate().publicKey.toBase58();
 const PAY_TO = pk();

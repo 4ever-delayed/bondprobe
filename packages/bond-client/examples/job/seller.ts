@@ -1,6 +1,6 @@
 // Seller side: an HTTP service that takes a job, locks a performance bond with the buyer, does the work,
-// marks delivery on-chain and hands over the result. All of it is the Agent402 Bond Job Protocol v1 handler from
-// @agent402-dev/pay-server/bond; this file only plugs it into node:http.
+// marks delivery on-chain and hands over the result. All of it is the BondProbe Bond Job Protocol v1 handler from
+// @bondprobe/pay-server/bond; this file only plugs it into node:http.
 //
 //   GET  /quote    terms the seller offers
 //   POST /open     { buyer, input }        -> open transaction signed by the seller
@@ -9,7 +9,7 @@
 // The seller never holds the buyer's money: the deposit sits in the deal vault and the balance goes straight
 // from buyer to seller when the buyer confirms. The SDK takes a signer, never a private key.
 import { createServer, type Server } from 'node:http';
-import { type BondJobStore, type BondSigner, type BondTermsConfig, bondJobService, createBondSeller } from '@agent402-dev/pay-server/bond';
+import { type BondJobStore, type BondSigner, type BondTermsConfig, bondJobService, createBondSeller } from '@bondprobe/pay-server/bond';
 
 export interface SellerOptions {
   rpcUrl: string;

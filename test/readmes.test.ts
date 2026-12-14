@@ -29,7 +29,7 @@ describe.each(Object.entries(files))('README %s', (_name, path) => {
     expect(md).toMatch(/does not judge, score or rate/i);
   });
   it('unrelated to similar names', () => {
-    expect(md).toMatch(/Not related to `agent402\.tools`, `@agents402` or other similarly named/);
+    expect(md).toMatch(/Agent402 is now BondProbe: same maintainers, same Solana program addresses[\s\S]*not affiliated with `agent402\.tools`, Havok Holdings LLC, `@agents402` or other similarly named/);
   });
   it('no rating or recommendation wording', () => {
     // Check without negations such as "does not judge, score or rate"
@@ -53,7 +53,7 @@ describe.each(Object.entries(files))('README %s', (_name, path) => {
     expect(md).not.toMatch(/(^|[^\/.\w-])a402-(check-engine|check-mcp|pay-server|pay-mcp)\b/m);
   });
   it('no personal info or old repository names', () => {
-    expect(md).not.toMatch(/github\.com\/agent402-dev\/a402-check-engine/);
+    expect(md).not.toMatch(/github\.com\/bondprobe\/bondprobe-check-engine/);
     expect(md).not.toMatch(/[A-Za-z]:\\Users\\/);
   });
 });
@@ -119,7 +119,7 @@ describe('links to the seller 402 self-check', () => {
   it.each([
     ['getting-started', '../docs/getting-started.md', '../packages/pay-server/README.md#'],
     ['seller template', '../examples/bond-seller-worker/README.md', '../../README.md#'],
-    ['pay-mcp llms-install', '../packages/pay-mcp/llms-install.md', 'https://github.com/agent402-dev/agent402-toolkit/blob/main/packages/pay-server/README.md#'],
+    ['pay-mcp llms-install', '../packages/pay-mcp/llms-install.md', 'https://github.com/bondprobe/bondprobe/blob/main/packages/pay-server/README.md#'],
   ])('%s links to an existing pay-server anchor and uses x402_quote with POST /x402/job', (_n, path, prefix) => {
     let md: string;
     try { md = read(path); } catch { md = read(path.replace('../examples/', '../packages/pay-server/examples/')); }
@@ -132,15 +132,15 @@ describe('links to the seller 402 self-check', () => {
 
 describe('Claude Code plugin install lines', () => {
   it.each([
-    ['getting-started', '../docs/getting-started.md', 'agent402-pay'],
-    ['pay-mcp', '../packages/pay-mcp/README.md', 'agent402-pay'],
-    ['bond-seller-mcp', '../packages/bond-seller-mcp/README.md', 'agent402-sell'],
-    ['check-mcp', '../packages/check-mcp/README.md', 'agent402-check'],
-  ])('%s: marketplace add + install %s@agent402, the plugin is listed in the root README', (_n, path, plugin) => {
+    ['getting-started', '../docs/getting-started.md', 'bondprobe-pay'],
+    ['pay-mcp', '../packages/pay-mcp/README.md', 'bondprobe-pay'],
+    ['bond-seller-mcp', '../packages/bond-seller-mcp/README.md', 'bondprobe-sell'],
+    ['check-mcp', '../packages/check-mcp/README.md', 'bondprobe-check'],
+  ])('%s: marketplace add + install %s@bondprobe, the plugin is listed in the root README', (_n, path, plugin) => {
     const md = read(path);
-    expect(md).toContain('`claude plugin marketplace add agent402-dev/agent402-toolkit`, then `claude plugin install ' + plugin + '@agent402`');
-    expect(read(files.root)).toContain(plugin + '@agent402');
-    if (_n !== 'getting-started') expect(md).toContain('Codex: `codex plugin marketplace add agent402-dev/agent402-toolkit`, then `codex plugin add ' + plugin + '@agent402` (needs git on PATH)');
+    expect(md).toContain('`claude plugin marketplace add bondprobe/bondprobe`, then `claude plugin install ' + plugin + '@bondprobe`');
+    expect(read(files.root)).toContain(plugin + '@bondprobe');
+    if (_n !== 'getting-started') expect(md).toContain('Codex: `codex plugin marketplace add bondprobe/bondprobe`, then `codex plugin add ' + plugin + '@bondprobe` (needs git on PATH)');
   });
 });
 
@@ -148,8 +148,8 @@ describe('Codex plugin install lines', () => {
   const codexMarket = ['../claude-plugins/.agents/plugins/marketplace.json', '../.agents/plugins/marketplace.json']
     .map((p) => new URL(p, import.meta.url)).find((u) => existsSync(u));
   it('root README and getting-started: marketplace add + codex plugin add, git noted', () => {
-    expect(read(files.root)).toContain('`codex plugin marketplace add agent402-dev/agent402-toolkit`, then `codex plugin add agent402-pay@agent402`, `agent402-sell@agent402` or `agent402-check@agent402`. Needs git on PATH.');
-    expect(read('../docs/getting-started.md')).toContain('`codex plugin marketplace add agent402-dev/agent402-toolkit`, then `codex plugin add agent402-pay@agent402` (needs git on PATH)');
+    expect(read(files.root)).toContain('`codex plugin marketplace add bondprobe/bondprobe`, then `codex plugin add bondprobe-pay@bondprobe`, `bondprobe-sell@bondprobe` or `bondprobe-check@bondprobe`. Needs git on PATH.');
+    expect(read('../docs/getting-started.md')).toContain('`codex plugin marketplace add bondprobe/bondprobe`, then `codex plugin add bondprobe-pay@bondprobe` (needs git on PATH)');
   });
   it('both marketplace files exist and give each plugin the same name, order and description', () => {
     const claudeMarket = ['../claude-plugins/.claude-plugin/marketplace.json', '../.claude-plugin/marketplace.json']
@@ -180,7 +180,7 @@ describe('bond-seller-mcp llms-install.md (install guide for agents)', () => {
   const src = ['config.ts', 'tools.ts'].map((f) => read(`../packages/bond-seller-mcp/src/${f}`)).join('\n');
   it('server entry has no settings; every tool and variable it names exists in the code', () => {
     const blocks = [...guide.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => m[1]);
-    expect(JSON.parse(blocks[0]).mcpServers['bond-seller']).toEqual({ command: 'npx', args: ['-y', '@agent402-dev/bond-seller-mcp'] });
+    expect(JSON.parse(blocks[0]).mcpServers['bond-seller']).toEqual({ command: 'npx', args: ['-y', '@bondprobe/bond-seller-mcp'] });
     const tools = [...new Set(guide.match(/`sell_[a-z]+`/g) ?? [])].map((t) => t.slice(1, -1));
     expect(tools.length).toBeGreaterThan(2);
     for (const t of tools) expect(src).toContain(`'${t}'`);
@@ -259,10 +259,10 @@ describe.skipIf(!isPublic)('public docs: Bond wording matches TERMS-v2', () => {
 describe('getting-started links each plugin skill name to its SKILL.md', () => {
   it('buy-bonded-job and sell-bonded-job link the plugin SKILL.md files (resolved by the public link check)', () => {
     const md = read('../docs/getting-started.md');
-    expect(md).toContain('[`buy-bonded-job`](../plugins/agent402-pay/skills/buy-bonded-job/SKILL.md)');
+    expect(md).toContain('[`buy-bonded-job`](../plugins/bondprobe-pay/skills/buy-bonded-job/SKILL.md)');
     const seller = md.slice(md.indexOf('## Seller: get paid by AI agents'));
-    expect(seller).toContain('[`sell-bonded-job`](../plugins/agent402-sell/skills/sell-bonded-job/SKILL.md)');
-    for (const f of ['agent402-pay/skills/buy-bonded-job', 'agent402-sell/skills/sell-bonded-job'])
+    expect(seller).toContain('[`sell-bonded-job`](../plugins/bondprobe-sell/skills/sell-bonded-job/SKILL.md)');
+    for (const f of ['bondprobe-pay/skills/buy-bonded-job', 'bondprobe-sell/skills/sell-bonded-job'])
       expect(['../claude-plugins/plugins/', '../plugins/'].some((d) => existsSync(new URL(`${d}${f}/SKILL.md`, import.meta.url)))).toBe(true);
   });
 });
@@ -289,7 +289,7 @@ describe('Cursor plugin line in the root README', () => {
 describe('Cursor line in the getting-started buyer plugin paragraph', () => {
   it('the paragraph with the pay plugin install names the Cursor manifests and links plugins/README.md', () => {
     const md = read('../docs/getting-started.md');
-    const para = md.split(/\n\s*\n/).find((p) => p.includes('claude plugin install agent402-pay@agent402'));
+    const para = md.split(/\n\s*\n/).find((p) => p.includes('claude plugin install bondprobe-pay@bondprobe'));
     expect(para).toBeTruthy();
     expect(para).toContain('Cursor: manifests are in `.cursor-plugin/`; not in the Cursor Marketplace yet, see [`plugins/README.md`](../plugins/README.md) to try one locally.');
     expect(md.indexOf(para!)).toBeLessThan(md.indexOf('## Seller: get paid by AI agents'));
@@ -306,14 +306,14 @@ describe('pay-mcp README tools table marks the v1 Bond tools as legacy', () => {
   });
 });
 
-describe('package READMEs that use Agent402 Bond carry the review note', () => {
+describe('package READMEs that use BondProbe Bond carry the review note', () => {
   it('pay-mcp and bond-seller-mcp READMEs say internal review only, not independently audited', () => {
     expect(readFileSync('packages/pay-mcp/README.md', 'utf8')).toContain('internal review only, not independently audited');
     expect(readFileSync('packages/bond-seller-mcp/README.md', 'utf8')).toContain('Internal review only, not independently audited.');
   });
 });
 
-describe('package docs that mention Agent402 Bond', () => {
+describe('package docs that mention BondProbe Bond', () => {
   const docs = readdirSync('packages').flatMap((p) => ['README.md', 'llms-install.md'].map((f) => `packages/${p}/${f}`)).filter((f) => existsSync(f));
   it('carry the review note when they mention Bond', () => {
     for (const f of docs) {
@@ -329,18 +329,18 @@ describe('package docs that mention Agent402 Bond', () => {
 describe('root README first screen: buyer protection first (165), chain-neutral', () => {
   const md = read(files.root);
   it('title has no single chain, first paragraph names Solana and Base', () => {
-    expect(md.split('\n')[0]).toBe('# Agent402 toolkit');
+    expect(md.split('\n')[0]).toBe('# BondProbe toolkit');
     expect(md).toContain('**Buyer protection for AI agent payments over');
     const first = md.split('\n').find((l) => l.startsWith('Open-source tools'))!;
     expect(first).toMatch(/Solana and Base/);
   });
   it('sections in order: check before paying, bonds after paying, buyers, sellers, then plugins and packages', () => {
     const at = (s: string) => { const i = md.indexOf(s); expect(i, s).toBeGreaterThan(-1); return i; };
-    const order = ['## Before your agent pays: check the seller', '## After it pays: seller bonds (Solana)', '## Let your AI agent pay for APIs', '## Get paid for your API', '**New here?**', '## Packages', '## Agent402 Bond v2 (Solana program, beta)', '### Agent402 Bond v1 (earlier program)'];
+    const order = ['## Before your agent pays: check the seller', '## After it pays: seller bonds (Solana)', '## Let your AI agent pay for APIs', '## Get paid for your API', '**New here?**', '## Packages', '## BondProbe Bond v2 (Solana program, beta)', '### BondProbe Bond v1 (earlier program)'];
     const idx = order.map(at);
     expect([...idx].sort((a, b) => a - b)).toEqual(idx);
     expect(md).toContain('[accept USDC on Base](packages/pay-server/README.md#accept-usdc-on-base-optional)');
-    expect(md).toContain('`npx -y @agent402-dev/pay-server check https://your-endpoint.example.com/paid`');
+    expect(md).toContain('`npx -y @bondprobe/pay-server check https://your-endpoint.example.com/paid`');
   });
   it('the bond line before the packages keeps the review wording', () => {
     const bond = md.slice(md.indexOf('## After it pays: seller bonds (Solana)'), md.indexOf('## Let your AI agent pay for APIs'));

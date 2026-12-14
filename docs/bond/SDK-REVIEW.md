@@ -1,12 +1,12 @@
-# Agent402 Bond — Off-chain SDK Review v1
+# BondProbe Bond — Off-chain SDK Review v1
 
 2026-11-23 · Status: **internal review. One reviewer worked separately, without access to the design discussions. This is not an independent audit.**
 
 ## Scope
 
-- `@agent402-dev/bond-client` 0.2.0: `./rules`, `./job`
-- `@agent402-dev/pay-server` 0.5.0: `./bond` (`createBondSeller`, `bondJobService`)
-- `@agent402-dev/pay-mcp` 0.5.0: Bond tools (`bond_open`, `bond_confirm_and_pay`, `bond_settle`, `bond_job_*`) and the wire-format code they use
+- `@bondprobe/bond-client` 0.2.0: `./rules`, `./job`
+- `@bondprobe/pay-server` 0.5.0: `./bond` (`createBondSeller`, `bondJobService`)
+- `@bondprobe/pay-mcp` 0.5.0: Bond tools (`bond_open`, `bond_confirm_and_pay`, `bond_settle`, `bond_job_*`) and the wire-format code they use
 - `pay-server/examples/bond-seller-worker` (Cloudflare Workers template)
 - Out of scope: the on-chain program (see [INTERNAL-REVIEW.md](INTERNAL-REVIEW.md)).
 

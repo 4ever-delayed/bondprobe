@@ -3,14 +3,14 @@
 Many paid APIs now answer `402 Payment Required` with an [x402](https://github.com/coinbase/x402) price instead of asking for an API
 key. An MCP client (Claude Code, Claude Desktop, Codex, Cursor (now Grok Build), Cline and others) can pay those calls if it has a payment tool. An
 agent with a wallet can spend, so this page shows how to give it a small wallet and rules it cannot get around,
-using the open-source `@agent402-dev/pay-mcp` server (Apache-2.0). It pays in USDC on Solana, and on Base when you turn Base on.
+using the open-source `@bondprobe/pay-mcp` server (Apache-2.0). It pays in USDC on Solana, and on Base when you turn Base on.
 
 ## 1. Try it with no wallet
 
 With only an allowed host and no key file, nothing can be paid, but the agent can still read prices:
 
 ```bash
-claude mcp add a402-pay -e X402_ALLOWED_DOMAINS=api.example.com -- npx -y @agent402-dev/pay-mcp
+claude mcp add bondprobe-pay -e X402_ALLOWED_DOMAINS=api.example.com -- npx -y @bondprobe/pay-mcp
 ```
 
 Ask the agent to run `x402_quote` on a URL. It shows the price, asset, network, recipient and which of your rules pass, and never
@@ -19,7 +19,7 @@ signs.
 ## 2. Give it a small, dedicated wallet
 
 ```bash
-npx -y @agent402-dev/pay-mcp init
+npx -y @bondprobe/pay-mcp init
 ```
 
 This creates a new key file at `~/.agent402/pay-wallet.json` (it never overwrites one) and prints the address and a link to fund it
@@ -41,12 +41,12 @@ Nothing is signed unless every rule passes. With no configuration every payment 
 | Ask a human at or above | `X402_CONFIRM_ABOVE_USD` | off |
 
 ```bash
-claude mcp add a402-pay \
+claude mcp add bondprobe-pay \
   -e X402_KEYPAIR_PATH=$HOME/.agent402/pay-wallet.json \
   -e X402_ALLOWED_DOMAINS=api.example.com \
   -e X402_TRUSTED_PAY_TO=<the seller's address> \
   -e X402_MAX_USD_PER_DAY=0.5 \
-  -- npx -y @agent402-dev/pay-mcp
+  -- npx -y @bondprobe/pay-mcp
 ```
 
 Human confirmation uses MCP elicitation; if the client cannot ask, the payment is not made.
@@ -74,8 +74,8 @@ The same domains, recipients and caps apply across both networks.
 
 ## Links
 
-- pay-mcp: https://www.npmjs.com/package/@agent402-dev/pay-mcp
-- Full rules and tools: https://github.com/agent402-dev/agent402-toolkit/blob/main/packages/pay-mcp/README.md
-- Sellers it reads today: https://github.com/agent402-dev/agent402-toolkit/blob/main/docs/works-with.md
+- pay-mcp: https://www.npmjs.com/package/@bondprobe/pay-mcp
+- Full rules and tools: https://github.com/bondprobe/bondprobe/blob/main/packages/pay-mcp/README.md
+- Sellers it reads today: https://github.com/bondprobe/bondprobe/blob/main/docs/works-with.md
 
 Internal review only, not independently audited.

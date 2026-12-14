@@ -1,11 +1,11 @@
-// Agent402 Bond seller directory, buyer side: find sellers that speak the Bond Job Protocol v1 or v2. Read only, never signs.
+// BondProbe Bond seller directory, buyer side: find sellers that speak the Bond Job Protocol v1 or v2. Read only, never signs.
 // The directory is a plain list of job URLs (default: directory/bond-sellers.json in the toolkit repository); being listed
 // is not an endorsement. Each seller's terms are read live from its own /quote and checked against this wallet's rules,
 // so the result says, for each seller, what this wallet would refuse and which settings would allow it.
 // Sellers that also sell the same work per request over x402 say so in their own info (GET {url}/ → "x402"); that is shown
 // as perRequest, checked against this wallet's x402 rules. The directory file itself does not change.
-import { checkJobQuote, type JobQuote } from '@agent402-dev/bond-client/job';
-import { checkJobQuoteV2, JOB_PROTOCOL_V2, type JobQuoteV2 } from '@agent402-dev/bond-client/job-v2';
+import { checkJobQuote, type JobQuote } from '@bondprobe/bond-client/job';
+import { checkJobQuoteV2, JOB_PROTOCOL_V2, type JobQuoteV2 } from '@bondprobe/bond-client/job-v2';
 import { BOND_PROGRAM } from './bond.js';
 import { evaluate, type BondJobDeps } from './bond-job.js';
 import { evaluateV2, type BondV2Deps, type BondV2Policy } from './bond-v2.js';
@@ -20,7 +20,7 @@ export function dur(s: number): string {
   return `${Math.round((s / 86400) * 10) / 10} d`;
 }
 
-export const DEFAULT_DIRECTORY_URL = 'https://raw.githubusercontent.com/agent402-dev/agent402-toolkit/main/directory/bond-sellers.json';
+export const DEFAULT_DIRECTORY_URL = 'https://raw.githubusercontent.com/bondprobe/bondprobe/main/directory/bond-sellers.json';
 export const DIRECTORY_MAX = 50;
 
 export interface DirectoryEntry { url: string; listedAt: string; operator?: string }
@@ -127,7 +127,7 @@ export async function bondFindSellers(d: BondJobDeps, o: FindOptions = {}) {
     const asset = sym(q.mint);
     if (!asset) return { ...base, reachable: false as const, problem: `unsupported mint ${q.mint}` };
     if (isV2 && !o.v2) return { ...base, reachable: false as const, problem: 'Job Protocol v2 seller; Bond v2 is not available in this server' };
-    if (isV2 ? q.program !== o.v2!.program : q.program !== BOND_PROGRAM) return { ...base, reachable: false as const, problem: isV2 ? 'not the Agent402 Bond v2 program' : 'not the Agent402 Bond program' };
+    if (isV2 ? q.program !== o.v2!.program : q.program !== BOND_PROGRAM) return { ...base, reachable: false as const, problem: isV2 ? 'not the BondProbe Bond v2 program' : 'not the BondProbe Bond program' };
     const host = new URL(url).host.toLowerCase();
     const domainOk = domainCheck(d.policy, url).ok;
     const rules = isV2

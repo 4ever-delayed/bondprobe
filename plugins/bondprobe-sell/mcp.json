@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "bond-seller": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@bondprobe/bond-seller-mcp"
+      ]
+    }
+  }
+}

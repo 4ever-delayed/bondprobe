@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="980" height="382" viewBox="0 0 980 382" role="img" aria-label="pay-mcp with no wallet: live sellers and a refused quote">
 <rect width="980" height="382" rx="10" fill="#111827"/>
 <circle cx="22" cy="20" r="6" fill="#ef4444"/><circle cx="42" cy="20" r="6" fill="#f59e0b"/><circle cx="62" cy="20" r="6" fill="#22c55e"/>
-<text x="960" y="24" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" fill="#6b7280">@agent402-dev/pay-mcp · output 2026-11-25</text>
+<text x="960" y="24" text-anchor="end" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" fill="#6b7280">@bondprobe/pay-mcp · output 2026-11-25</text>
 <text x="20" y="54" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" fill="#e5e7eb" xml:space="preserve">$ claude mcp add a402-try \</text>
 <text x="20" y="76" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" fill="#e5e7eb" xml:space="preserve">    -e X402_ALLOWED_DOMAINS=agent402-tx-receipts.agent402-ebc.workers.dev \</text>
-<text x="20" y="98" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" fill="#e5e7eb" xml:space="preserve">    -- npx -y @agent402-dev/pay-mcp</text>
+<text x="20" y="98" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" fill="#e5e7eb" xml:space="preserve">    -- npx -y @bondprobe/pay-mcp</text>
 <text x="20" y="120" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" fill="#e5e7eb" xml:space="preserve"></text>
 <text x="20" y="142" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" fill="#93c5fd" xml:space="preserve">&gt; Run bond_find_sellers</text>
 <text x="20" y="164" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" fill="#e5e7eb" xml:space="preserve">  agent402-wallet-csv…  v2  price 1 USDC  bond 0.1 USDC  deposit 0.3 USDC  deliver 1 h</text>

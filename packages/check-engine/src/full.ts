@@ -35,7 +35,7 @@ export interface FullReportLimits {
  */
 export const API_LIMITS: FullReportLimits = { maxTransactions: 50, maxSignaturePages: 3, maxPositionsShown: 2 };
 /**
-  * Local limits for running with the user's own RPC (@agent402-dev/check-mcp token_check). Deeper, but bounded
+  * Local limits for running with the user's own RPC (@bondprobe/check-mcp token_check). Deeper, but bounded
  */
 export const LOCAL_LIMITS: FullReportLimits = { maxTransactions: 200, maxSignaturePages: 10, maxPositionsShown: 10 };
 /** @deprecated Use API_LIMITS */

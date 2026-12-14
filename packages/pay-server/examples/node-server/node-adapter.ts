@@ -1,4 +1,4 @@
-// node:http request ↔ standard Request/Response (uses the Node 20+ fetch API). Minimal glue for using @agent402-dev/pay-server without a framework
+// node:http request ↔ standard Request/Response (uses the Node 20+ fetch API). Minimal glue for using @bondprobe/pay-server without a framework
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 /** Largest request body read (bytes); larger requests get 413 before anything else runs */

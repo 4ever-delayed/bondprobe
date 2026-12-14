@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { Keypair } from '@solana/web3.js';
 import type { FacilitatorClient } from '@x402/core/server';
 import type { SupportedResponse } from '@x402/core/types';
-import { USDC_MAINNET } from '@agent402-dev/pay-server';
-import { clearSupportedCache, SOLANA_MAINNET } from '@agent402-dev/pay-server/x402';
-import { ataOf, type ChainReader } from '@agent402-dev/pay-server/chain';
-import { paidRouteHandler, type PaidRoute } from '@agent402-dev/pay-server/route';
-import { BASE_MAINNET, type EvmChainReader } from '@agent402-dev/pay-server/evm';
-import { inspect402 } from '@agent402-dev/pay-server/check402';
+import { USDC_MAINNET } from '@bondprobe/pay-server';
+import { clearSupportedCache, SOLANA_MAINNET } from '@bondprobe/pay-server/x402';
+import { ataOf, type ChainReader } from '@bondprobe/pay-server/chain';
+import { paidRouteHandler, type PaidRoute } from '@bondprobe/pay-server/route';
+import { BASE_MAINNET, type EvmChainReader } from '@bondprobe/pay-server/evm';
+import { inspect402 } from '@bondprobe/pay-server/check402';
 import { baseOption } from '../examples/bond-seller-worker/base.js';
 
 const PAY_TO = Keypair.generate().publicKey.toBase58();

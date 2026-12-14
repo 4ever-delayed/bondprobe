@@ -2,12 +2,12 @@
 // (191 compared terms the job record did not hold, so every v2 deal looked like a mismatch).
 import { Keypair, PublicKey, type Transaction } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
-import * as client from '@agent402-dev/bond-client/v2';
-import { createBondSellerV2 } from '@agent402-dev/pay-server/bond-v2';
-import { memoryBondStore } from '@agent402-dev/pay-server/bond';
-import { pendingUnknownOpen, type BondV2Deps } from '@agent402-dev/pay-mcp/bond-v2';
-import { policyFromEnv } from '@agent402-dev/pay-mcp/policy';
-import { redactUrl } from '@agent402-dev/pay-mcp/history';
+import * as client from '@bondprobe/bond-client/v2';
+import { createBondSellerV2 } from '@bondprobe/pay-server/bond-v2';
+import { memoryBondStore } from '@bondprobe/pay-server/bond';
+import { pendingUnknownOpen, type BondV2Deps } from '@bondprobe/pay-mcp/bond-v2';
+import { policyFromEnv } from '@bondprobe/pay-mcp/policy';
+import { redactUrl } from '@bondprobe/pay-mcp/history';
 
 const key = () => Keypair.generate().publicKey;
 const USDC = new PublicKey('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');

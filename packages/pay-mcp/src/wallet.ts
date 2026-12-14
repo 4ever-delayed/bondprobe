@@ -17,7 +17,7 @@ export interface Wallet {
   /** Number of signatures made in this process */
   readonly signedCount: number;
   balances(): Promise<Record<string, string>>;
-  /** Raw ed25519 signature over transaction message bytes (Agent402 Bond tools only; every rule is checked by the caller first) */
+  /** Raw ed25519 signature over transaction message bytes (BondProbe Bond tools only; every rule is checked by the caller first) */
   signBytes(message: Uint8Array): Promise<Uint8Array>;
 }
 

@@ -2,9 +2,9 @@
 // cannot receive tokens no longer blocks the seller's own claim, and tokens sent to the vault beyond the shares are swept.
 import { Keypair, PublicKey, type Transaction } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
-import * as client from '@agent402-dev/bond-client/v2';
-import { createBondSellerV2 } from '@agent402-dev/pay-server/bond-v2';
-import { memoryBondStore } from '@agent402-dev/pay-server/bond';
+import * as client from '@bondprobe/bond-client/v2';
+import { createBondSellerV2 } from '@bondprobe/pay-server/bond-v2';
+import { memoryBondStore } from '@bondprobe/pay-server/bond';
 
 const key = () => Keypair.generate().publicKey;
 const USDC = new PublicKey('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');

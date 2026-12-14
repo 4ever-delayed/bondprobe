@@ -1,10 +1,10 @@
 {
-  "name": "@agent402-dev/pay-mcp",
+  "name": "@bondprobe/pay-mcp",
   "version": "0.21.1",
-  "mcpName": "io.github.agent402-dev/a402-pay-mcp",
+  "mcpName": "io.github.bondprobe/pay-mcp",
   "private": true,
   "description": "MCP server that lets an AI agent pay x402 APIs (USDC, PREQ) from the user's own wallet within spend limits and allowlists.",
-  "author": "Agent402",
+  "author": "BondProbe",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
@@ -14,7 +14,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@agent402-dev/bond-client": "0.4.2",
+    "@bondprobe/bond-client": "0.4.2",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@solana/kit": "8.6.0",
     "@x402/core": "2.31.0",

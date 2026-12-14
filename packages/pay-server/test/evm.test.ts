@@ -1,4 +1,4 @@
-// @agent402-dev/pay-server/evm: Base (EIP-3009) payments with a fake facilitator and a fake chain, alone and beside Solana in one route.
+// @bondprobe/pay-server/evm: Base (EIP-3009) payments with a fake facilitator and a fake chain, alone and beside Solana in one route.
 // Locks in: local checks before verify, one use per authorization, no settlement when the work fails,
 // unknown settlements decided on chain (used → paid, unused after validBefore → not paid), Solana 402 first when both are on.
 import { Keypair } from '@solana/web3.js';
@@ -6,13 +6,13 @@ import { describe, expect, it } from 'vitest';
 import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from '@x402/core/http';
 import type { FacilitatorClient } from '@x402/core/server';
 import type { PaymentRequirements, SettleResponse, SupportedResponse } from '@x402/core/types';
-import { SOLANA_MAINNET, USDC_MAINNET, type ChainReader, type LedgerEntry } from '@agent402-dev/pay-server';
-import { clearSupportedCache } from '@agent402-dev/pay-server/x402';
-import { ataOf, SPL_TOKEN } from '@agent402-dev/pay-server/chain';
-import { type PaidRoute, paidRouteHandler, storageLedger } from '@agent402-dev/pay-server/route';
+import { SOLANA_MAINNET, USDC_MAINNET, type ChainReader, type LedgerEntry } from '@bondprobe/pay-server';
+import { clearSupportedCache } from '@bondprobe/pay-server/x402';
+import { ataOf, SPL_TOKEN } from '@bondprobe/pay-server/chain';
+import { type PaidRoute, paidRouteHandler, storageLedger } from '@bondprobe/pay-server/route';
 import {
   BASE_MAINNET, BASE_SEPOLIA, BASE_USDC, createEvmPaymentGate, eip3009Authorization, rpcEvmChain, type EvmChainReader,
-} from '@agent402-dev/pay-server/evm';
+} from '@bondprobe/pay-server/evm';
 
 const PAY_TO = '0x1111111111111111111111111111111111111111';
 const BUYER = '0x2222222222222222222222222222222222222222';

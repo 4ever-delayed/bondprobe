@@ -1,13 +1,13 @@
-// Agent402 Bond v2, seller side, with the Job Protocol v2 (entry: @agent402-dev/pay-server/bond-v2).
+// BondProbe Bond v2, seller side, with the Job Protocol v2 (entry: @bondprobe/pay-server/bond-v2).
 // Quote, prepare `open` (job hash bound to the buyer's exact input), work, mark delivery with the output hash, sign the
 // output hash for the buyer, and settle/claim. Same store, JobPending/JobFailed and timer model as the v1 seller.
 // This module never takes or stores a private key: you pass a signer that can sign transactions and raw messages.
 import { PublicKey, Transaction, TransactionInstruction } from '@solana/web3.js';
-import * as v2 from '@agent402-dev/bond-client/v2';
+import * as v2 from '@bondprobe/bond-client/v2';
 import {
   JOB_MAX_INPUT_V2, JOB_PROTOCOL_V2, type JobDeliveryV2, type JobOpenV2, type JobQuoteV2, type JobStatusV2, type JobTermsV2,
   jobHashV2, outputHashV2, outputMessageV2, toBase64, toHex, fromHex, verifyDeliverSignatureV2,
-} from '@agent402-dev/bond-client/job-v2';
+} from '@bondprobe/bond-client/job-v2';
 import { admissionGate, JobFailed, JobPending, memoryBondStore, type BondJob, type BondJobStore } from './bond.js';
 import { readBodyCapped } from './body.js';
 
@@ -51,7 +51,7 @@ export function checkBondTermsV2(t: BondTermsV2Config): string[] {
 
 export interface BondSellerV2Config {
   rpcUrl: string;
-  /** The Bond v2 program: BOND_V2_DEPLOYED from @agent402-dev/bond-client/v2 (or a test build on a local fork) */
+  /** The Bond v2 program: BOND_V2_DEPLOYED from @bondprobe/bond-client/v2 (or a test build on a local fork) */
   programId: PublicKey;
   signer: BondSignerV2;
   terms: BondTermsV2Config;
@@ -318,7 +318,7 @@ export interface BondJobV2Options {
 type Meta = { input?: string; result?: string; hasResult?: boolean; failed?: boolean; failMessage?: string; delivered?: boolean; attempts?: number; lastError?: string; closed?: boolean; expired?: boolean; unconfirmed?: boolean; v2?: V2Fields };
 const FAILED_TEXT = 'The seller could not complete this job. Do not accept.';
 
-/** Agent402 Bond Job Protocol v2, seller side (same shape as bondJobService: handle, processOpenJobs, submit, decline). */
+/** BondProbe Bond Job Protocol v2, seller side (same shape as bondJobService: handle, processOpenJobs, submit, decline). */
 export function bondJobServiceV2(o: BondJobV2Options) {
   const base = (o.basePath ?? '').replace(/\/+$/, '');
   const ttl = o.prepareTtlSeconds ?? 600;
