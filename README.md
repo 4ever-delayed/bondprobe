@@ -4,7 +4,7 @@
 
 BondProbe (formerly Agent402) is an open-source toolkit for calling and serving x402 paid APIs, with the Bond v2 program on Solana mainnet (`Dpvdw53zwFbNhNp4KiTBXS1SNge467M8frtHn2Gr36Ev`). Bond v2's code has no upgrade authority and matches a reproducible build of the source in this repository (Verify build workflow); it charges no program fee and uses USDC by default. Its admin, a 2-of-3 Squads multisig whose three keys the operator holds, can pause new deals (open deals still settle), hand over admin in two steps, and change each token's limits by at most 2x or ½ per change, effective 48 hours later; it cannot move locked funds or change or stop open deals. Bond v2 has had internal review only and no external audit.
 
-**Buyer protection for AI agent payments over [x402](https://github.com/coinbase/x402):** check a seller's payment request before your agent pays, and on Solana, let the seller lock a bond that goes to your agent if the job is not delivered in time.
+**Buyer protection for AI agent payments over [x402](https://github.com/coinbase/x402):** check a seller's payment request before your agent pays, and on Solana, let the seller lock a bond that your agent can claim after settlement if the deal remains open and the seller does not mark delivery on chain by the deadline plus a grace period. The program does not judge the work, and without an arbiter the seller may release the deal before then, which returns each side's own money.
 
 Open-source tools for x402 payments in USDC on Solana and Base, run on your own machine under rules you set: let your AI agent pay for APIs within limits and allowlists, and take payments for your API. Also on Solana: factual token checks, and PREQ (a Token-2022 token) as an optional payment.
 
