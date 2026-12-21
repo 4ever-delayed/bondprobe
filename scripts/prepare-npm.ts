@@ -114,7 +114,8 @@ make('check-mcp', {
   description: 'MCP server (stdio) returning factual on-chain information about Solana token mints, with evidence addresses. Free. No judgments or investment advice.',
   keywords: ['mcp', 'mcp-server', 'solana', 'token', 'token-2022', 'onchain', 'agent-skills', 'claude-code-plugin'],
   mcpName: 'io.github.bondprobe/check-mcp', // checked by the MCP Registry (must equal the name in server.json)
-  bin: { 'bondprobe-check-mcp': './dist/server.js' },
+  // bin paths without a leading './': npm 12 removes a bin whose path starts with './' when it publishes
+  bin: { 'bondprobe-check-mcp': 'dist/server.js' },
   exports: { './*': { types: './dist/*.d.ts', default: './dist/*.js' } },
   dependencies: deps('check-mcp', { '@bondprobe/check-engine': `^${versionOf('check-engine')}` }),
 }, ['check-engine']);
@@ -145,7 +146,7 @@ make('pay-server', {
   name: '@bondprobe/pay-server',
   description: 'Server helpers for x402 on Solana: accept USDC and optionally PREQ (Token-2022) through external facilitators. Verify, run your handler, then settle. Holds no funds and takes no private keys.',
   keywords: ['x402', 'x402-server', 'solana', 'usdc', 'token-2022', 'payments', 'http-402'],
-  bin: { 'bondprobe-pay-server': './dist/cli.js' },
+  bin: { 'bondprobe-pay-server': 'dist/cli.js' },
   main: './dist/index.js',
   types: './dist/index.d.ts',
   exports: allExports,
@@ -185,7 +186,7 @@ make('pay-mcp', {
   description: "MCP server that lets an AI agent pay x402 APIs (USDC, PREQ) from the user's own wallet on the user's machine, within limits and allowlists. With no configuration, every payment is refused.",
   keywords: ['mcp', 'mcp-server', 'x402', 'solana', 'usdc', 'agent', 'payments', 'agent-skills', 'claude-code-plugin'],
   mcpName: 'io.github.bondprobe/pay-mcp',
-  bin: { 'bondprobe-pay-mcp': './dist/server.js' },
+  bin: { 'bondprobe-pay-mcp': 'dist/server.js' },
   exports: { './*': { types: './dist/*.d.ts', default: './dist/*.js' } },
   // bond_deal_status uses only bond-client's rules; web3.js is not loaded.
   // Base (EVM) libraries are not dependencies: they come with the add-on @bondprobe/pay-mcp-evm (queue 310, approval 103)
@@ -261,7 +262,7 @@ make('bond-seller-mcp', {
   description: 'MCP server that lets an AI agent sell jobs backed by BondProbe Bond deals on Solana (USDC by default), from your own seller wallet on your machine.',
   keywords: ['mcp', 'mcp-server', 'solana', 'escrow', 'bond', 'usdc', 'agent', 'agent-skills', 'claude-code-plugin'],
   mcpName: 'io.github.bondprobe/bond-seller-mcp',
-  bin: { 'bondprobe-bond-seller-mcp': './dist/server.js' },
+  bin: { 'bondprobe-bond-seller-mcp': 'dist/server.js' },
   exports: { './*': { types: './dist/*.d.ts', default: './dist/*.js' } },
   dependencies: deps('bond-seller-mcp', {
     '@bondprobe/bond-client': `^${versionOf('bond-client')}`,
