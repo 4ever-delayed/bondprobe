@@ -42,7 +42,9 @@ const r402 = (accepts: PaymentRequirements[], resource = `https://${HOST}/paid`)
   const pr = { x402Version: 2, resource: { url: resource }, accepts };
   return new Response(JSON.stringify(pr), { status: 402, headers: { 'payment-required': encodePaymentRequiredHeader(pr as never) } });
 };
-const paidOk = () => new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'payment-response': encodePaymentResponseHeader({ success: true, transaction: 'TXID', network: NETWORKS.devnet as never, payer: 'P' }) } });
+/** A value with the form of a Solana transaction signature (S2 §3 keeps only such settlement ids at the top level) */
+const TXID = 'LnrbZDPq59Ywk2Ddy9zVxg7KVaDBPRpikn7V7A3ZWgEb2JK6JYLkQKJCbqyeji46k7svBPp5UsFu4v4mh1DGzTJ';
+const paidOk = () => new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'payment-response': encodePaymentResponseHeader({ success: true, transaction: TXID, network: NETWORKS.devnet as never, payer: 'P' }) } });
 
 /** Fake server: response function per path. Counts requests carrying a payment header */
 function server(routes: Record<string, (r: Request, n: number) => Response>) {
@@ -102,10 +104,10 @@ describe('normal payment and history', () => {
   it('allowed domain, trusted receiver, USDC 0.02 → 1 signature, 200, tx in history (no key or raw payment header)', async () => {
     const t = agentWith(BASE, { [`${HOST}/paid`]: (r) => (r.headers.get('payment-signature') ? paidOk() : r402([req()])) });
     const r = await t.agent.payAndFetch({ url: `https://${HOST}/paid` });
-    expect(r).toMatchObject({ result: 'paid', httpStatus: 200, payment: { asset: 'USDC', amount: '20000', payTo: TRUSTED, settlementTx: 'TXID' } });
+    expect(r).toMatchObject({ result: 'paid', httpStatus: 200, payment: { asset: 'USDC', amount: '20000', payTo: TRUSTED, settlementTx: TXID } });
     expect(t.wallet.n).toBe(1);
     const h = t.history.list();
-    expect(h[0]).toMatchObject({ result: 'paid', asset: 'USDC', amount: '20000', payTo: TRUSTED, settlementTx: 'TXID', signed: true, host: HOST });
+    expect(h[0]).toMatchObject({ result: 'paid', asset: 'USDC', amount: '20000', payTo: TRUSTED, settlementTx: TXID, signed: true, host: HOST });
     const raw = readFileSync(t.file, 'utf8');
     expect(raw).not.toContain('SIGNED-PAYLOAD');
     expect(raw).not.toMatch(/secret|privateKey|payment-signature/i);
@@ -367,7 +369,7 @@ describe('MCP server (tools, elicitation)', () => {
     expect(st.limits.maxPreqPerDayAtomic).toContain('not set (X402_MAX_PREQ_PER_DAY_ATOMIC)');
     // If A402 (v1) is not allowed, no A402 field and no warning
     expect(JSON.stringify(st)).not.toContain('A402');
-    expect((await yes.call('payment_history')).body[0]).toMatchObject({ result: 'paid', settlementTx: 'TXID' });
+    expect((await yes.call('payment_history')).body[0]).toMatchObject({ result: 'paid', settlementTx: TXID });
     const no = await connect('decline');
     expect((await no.call('x402_fetch', { url: `https://${HOST}/paid` })).body.result).toBe('declined_by_user');
     expect(no.wallet.n).toBe(0);
@@ -592,7 +594,7 @@ describe('seller receipts in pay-mcp', () => {
         issuedAt: '2026-11-22T00:00:00.000Z',
         request: { method: 'GET', path: '/paid', bodySha256: null },
         response: { status: 200, bodySha256: bodyHash },
-        payment: { network: NETWORKS.devnet, asset: USDC, amount, payTo: TRUSTED, transaction: 'TXID' },
+        payment: { network: NETWORKS.devnet, asset: USDC, amount, payTo: TRUSTED, transaction: TXID },
       });
       const t = agentWith(BASE, { [`${HOST}/paid`]: (r) => {
         if (!r.headers.get('payment-signature')) return r402([req()]);

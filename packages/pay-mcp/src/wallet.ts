@@ -2,12 +2,15 @@
 // The key is never sent to the server; only the partially signed transaction goes in the PAYMENT-SIGNATURE header. This module signs only one requirement that passed the policy check
 import { readFileSync } from 'node:fs';
 import { createKeyPairSignerFromBytes, signBytes } from '@solana/kit';
-import { encodePaymentSignatureHeader } from '@x402/core/http';
 import type { PaymentRequired, PaymentRequirements } from '@x402/core/types';
 import { x402Client } from '@x402/fetch';
 import { toClientSvmSigner } from '@x402/svm';
 import { ExactSvmScheme } from '@x402/svm/exact/client';
 import { TOKEN_SYMBOLS, type PayPolicy } from './policy.js';
+import { TOKEN_PROGRAM } from './bond-tx.js';
+import { TOKEN_2022_PROGRAM, strictBase64 } from './svm-verify.js';
+import { signWithBoundary } from './svm-sign-boundary.js';
+import type { AssetRow } from './svm-payment.js';
 
 export interface Wallet {
   address: string;
@@ -58,9 +61,10 @@ export async function loadWallet(keyPath: string, policy: PayPolicy, rpcUrl?: st
       ? [{ network: policy.network as `${string}:${string}`, asset: policy.mints[t], maxAmountPerPayment: max.toString() }]
       : [];
   });
-  // The official client's spending limit is set to the same value (a second safety net)
-  const client = x402Client.fromConfig({
-    schemes: [{ network: policy.network as `${string}:${string}`, client: new ExactSvmScheme(toClientSvmSigner(signer), rpcUrl ? { rpcUrl } : undefined) }],
+  // The official client's spending limit is set to the same value (a second safety net). One client per payment attempt:
+  // its signer is that attempt's one-shot guard (S2).
+  const makeClient = (sgn: unknown) => x402Client.fromConfig({
+    schemes: [{ network: policy.network as `${string}:${string}`, client: new ExactSvmScheme(toClientSvmSigner(sgn as typeof signer), rpcUrl ? { rpcUrl } : undefined) }],
     spendControls: {
       maxAmountPerPayment: `$${policy.maxUsdPerPayment}`,
       // Tokens (PREQ, A402 (v1)) are allowed in the official client only when allowed and a per-payment cap is set (without a cap the official client rejects too)
@@ -68,6 +72,22 @@ export async function loadWallet(keyPath: string, policy: PayPolicy, rpcUrl?: st
     },
   });
   const rpc = rpcUrl ?? (policy.network.includes('EtWTRAB') ? 'https://api.devnet.solana.com' : 'https://api.mainnet-beta.solana.com');
+  // S2 asset table (trusted settings only). A402 (v1) is not in it: Solana A402 payments are refused at the signing boundary.
+  const assetTable: AssetRow[] = [];
+  if (policy.mints.USDC) assetTable.push({ network: policy.network, mint: policy.mints.USDC, tokenProgram: TOKEN_PROGRAM, decimals: 6, extensions: [] });
+  if (policy.mints.PREQ && policy.allowedAssets.includes('PREQ')) assetTable.push({ network: policy.network, mint: policy.mints.PREQ, tokenProgram: TOKEN_2022_PROGRAM, decimals: 6, extensions: ['metadataPointer', 'tokenMetadata'] });
+  // Mint state from the configured RPC for the approved network (commitment confirmed)
+  const readMint = async (network: string, mint: string) => {
+    if (network !== policy.network) throw new Error('mint_network');
+    const r = await fetch(rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [mint, { encoding: 'base64', commitment: 'confirmed' }] }), signal: AbortSignal.timeout(15_000) });
+    if (!r.ok) throw new Error('mint_rpc');
+    const j = (await r.json()) as { result?: { value?: { data?: [string, string]; owner?: string; executable?: boolean } | null } };
+    const v = j?.result?.value;
+    if (v === null) return { exists: false, owner: '', executable: false, data: new Uint8Array() };
+    const data = v && Array.isArray(v.data) && v.data[1] === 'base64' ? strictBase64(v.data[0] === '' ? 'AA==' : v.data[0]) : null;
+    if (!v || !data || typeof v.owner !== 'string' || typeof v.executable !== 'boolean') throw new Error('mint_rpc_shape');
+    return { exists: true, owner: v.owner, executable: v.executable, data: v.data![0] === '' ? new Uint8Array() : data };
+  };
   return {
     address: signer.address,
     network: policy.network,
@@ -82,9 +102,13 @@ export async function loadWallet(keyPath: string, policy: PayPolicy, rpcUrl?: st
       const fp = (requirement.extra as Record<string, unknown> | undefined)?.feePayer;
       if (fp === signer.address) throw new Error('fee_payer_is_this_wallet: the seller named this wallet as the fee payer; refused (nothing signed)');
       // extensions: only the payment-identifier echo (X402_PAYMENT_ID=on) and/or the bazaar echo (X402_DISCOVERY_ECHO=on); the official client copies them into the payload
-      const payload = await client.createPaymentPayload({ x402Version: 2, resource, accepts: [requirement], ...(extensions ? { extensions } : {}) } as PaymentRequired);
+      // S2: the only way to a Solana payment header. Guarded signer, full check of what came back, strict re-decode.
+      const header = await signWithBoundary({
+        signer, resource, requirement, ...(extensions ? { extensions } : {}), assetTable, readMint,
+        makePayload: (sgn, pr) => makeClient(sgn).createPaymentPayload(pr),
+      });
       signed++;
-      return encodePaymentSignatureHeader(payload);
+      return header;
     },
     async balances() {
       const out: Record<string, string> = {};

@@ -18,7 +18,8 @@ const common = (dir: string) => ({
   author: 'BondProbe',
   license: 'Apache-2.0',
   type: 'module',
-  engines: { node: '>=20' },
+  // a package that declares engines in packages/<dir>/package.json keeps them (pay-mcp: Node 22); others default to Node 20
+  engines: (JSON.parse(readFileSync(`packages/${dir}/package.json`, 'utf8')) as { engines?: Record<string, string> }).engines ?? { node: '>=20' },
   repository: { type: 'git', url: REPO_URL, directory: `packages/${dir}` },
   homepage: `https://github.com/bondprobe/bondprobe/tree/main/packages/${dir}#readme`,
   bugs: { url: 'https://github.com/bondprobe/bondprobe/issues' },

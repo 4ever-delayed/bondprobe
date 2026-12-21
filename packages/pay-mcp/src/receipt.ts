@@ -28,11 +28,23 @@ const b64urlDecode = (s: string) => new Uint8Array(Buffer.from(s, 'base64url'));
 const sha256Hex = async (d: ArrayBuffer | Uint8Array) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', d as BufferSource)), (b) => b.toString(16).padStart(2, '0')).join('');
 const pathOf = (u: string) => { try { const x = new URL(u); return `${x.pathname}${x.search}`; } catch { return u; } };
 
+// S2 §3: the receipt is seller data. Its signer is shown only in address form, its token only in base64url.base64url form
+// (anything else is replaced, never echoed), and no exception or seller text goes into the reasons
+const TOKEN_FORM = /^[A-Za-z0-9_-]{1,7000}\.[A-Za-z0-9_-]{1,999}$/;
+const ADDRESS_FORM = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+/** Each segment must decode as base64url and encode back to exactly the same text (no impossible or padded forms; R3 A7) */
+const canonicalB64url = (seg: string) => { const b = Buffer.from(seg, 'base64url'); return b.length > 0 && b.toString('base64url') === seg; };
+const shownToken = (t: unknown) => (typeof t === 'string' && t.length <= 8_000 && TOKEN_FORM.test(t) && t.split('.').every(canonicalB64url) ? t : '[receipt not shown: not in token form]');
+/** An address: base58 that decodes to exactly 32 bytes (R3 A7) */
+const shownSigner = (s: string | null) => { if (s === null || !ADDRESS_FORM.test(s)) return null; try { return getBase58Encoder().encode(s).length === 32 ? s : null; } catch { return null; } };
+
 /** Never throws: any unexpected error while reading a receipt is reported as receipt_check_error (the caller records the payment first either way) */
 export async function checkReceipt(token: string, e: ReceiptExpect): Promise<ReceiptCheck> {
-  try { return await checkReceiptInner(token, e); } catch (err) {
-    return { signer: null, verified: false, reasons: [`receipt_check_error: ${(err instanceof Error ? err.message : String(err)).slice(0, 120)}`], token: typeof token === 'string' ? token.slice(0, 8_000) : '' };
+  let r: ReceiptCheck;
+  try { r = await checkReceiptInner(token, e); } catch {
+    r = { signer: null, verified: false, reasons: ['receipt_check_error'], token };
   }
+  return { ...r, signer: shownSigner(r.signer), token: shownToken(r.token) };
 }
 
 async function checkReceiptInner(token: string, e: ReceiptExpect): Promise<ReceiptCheck> {
@@ -50,7 +62,8 @@ async function checkReceiptInner(token: string, e: ReceiptExpect): Promise<Recei
   const signer = typeof r.signer === 'string' ? r.signer : null;
   if (r.v !== 1 || r.kind !== 'agent402.x402-receipt' || !signer) return fail(signer, ['receipt_unknown_format']);
   // Absent alg = Ed25519 (all receipts so far). Any other value is refused by name, never checked as Ed25519
-  if (r.alg !== undefined && r.alg !== 'ed25519') return fail(signer, [`unsupported_alg: ${String(r.alg).slice(0, 32)}`]);
+  // The seller's alg value is not repeated (R3 A6)
+  if (r.alg !== undefined && r.alg !== 'ed25519') return fail(signer, ['unsupported_alg']);
   let sigOk = false;
   try {
     const pub = getBase58Encoder().encode(signer);

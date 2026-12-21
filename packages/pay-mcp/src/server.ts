@@ -30,6 +30,7 @@ import { policyFromEnv } from './policy.js';
 import { applyTrust, fileTrustStore } from './trust.js';
 import { evmConfigFromEnv } from './evm-config.js';
 import { createPayServer } from './tools.js';
+import { singleDispatchFetch } from './single-dispatch.js';
 import { bondV2PolicyFromEnv, resolveV2Program } from './bond-v2.js';
 import { bondPreferPolicy } from './bond-402.js';
 import { mcpTasksFromEnv } from './bond-v2-task.js';
@@ -167,7 +168,7 @@ if (cmd === 'init') {
   const trust = trustIn.toLowerCase() === 'off' ? undefined : fileTrustStore(trustPath);
   if (trust) { const n = applyTrust(policy, trust); if (n) console.error(`[bondprobe-pay] ${n} seller(s) trusted with x402_trust (${trustPath})`); }
   const rpc = process.env.X402_RPC_URL ?? (policy.network.includes('EtWTRAB') ? 'https://api.devnet.solana.com' : 'https://api.mainnet-beta.solana.com');
-  await createPayServer({ policy, trust, envAllow, wallet, history, fetch, accounts: rpcAccounts(rpc), clock: rpcClock(rpc), bondPolicy: bondPolicyFromEnv(process.env), bondRpc: bondRpc(rpc),
+  await createPayServer({ policy, trust, envAllow, wallet, history, fetch, paidFetch: singleDispatchFetch, accounts: rpcAccounts(rpc), clock: rpcClock(rpc), bondPolicy: bondPolicyFromEnv(process.env), bondRpc: bondRpc(rpc),
     bondDirectoryUrl: directoryUrlFromEnv(process.env.X402_BOND_DIRECTORY_URL), readTx: rpcReadTx(rpc),
     bondV2Program: resolveV2Program(process.env, rpc), bondV2Policy: bondV2PolicyFromEnv(process.env),
     mcpTasks: mcpTasksFromEnv(process.env.X402_MCP_TASKS), evm, evmWallet, allowances: rpcAllowances(rpc),

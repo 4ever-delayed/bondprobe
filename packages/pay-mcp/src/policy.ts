@@ -5,6 +5,10 @@ import { formatUnits } from './units.js';
 import { checkEvmRequirement, EVM_MAX_VALIDITY_SECONDS, type EvmNetwork } from './evm-policy.js';
 import { chooseChain, type ChainName } from './evm-config.js';
 
+/** S2 §3: a seller value inside one of our reason strings is shown only when it is a plain identifier (addresses, network ids,
+ *  numbers); anything else (spaces, control or bidi characters, instructions, very long text) is replaced by a fixed text */
+export const sv = (v: unknown): string => (typeof v === 'string' && /^[A-Za-z0-9:_\-.]{1,128}$/.test(v) ? v : '[seller value not shown]');
+
 export const NETWORKS = {
   mainnet: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
   devnet: 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1',
@@ -285,15 +289,15 @@ export const chainOf = (r: { network: unknown }): ChainName => (isEvmRequirement
 function evmReasons(p: PayPolicy, r: PaymentRequirements, evmNetwork: EvmNetwork | null): { reasons: string[]; asset: AssetSymbol | null } {
   const ev = checkEvmRequirement(r, { allowedNetwork: evmNetwork, trustedPayTo: p.trustedPayTo });
   const reasons: string[] = [];
-  if (ev.includes('wrong_network')) reasons.push(`wrong_network: ${r.network}${evmNetwork ? '' : ' (Base payments are off: X402_ALLOWED_NETWORKS)'}`);
+  if (ev.includes('wrong_network')) reasons.push(`wrong_network: ${sv(r.network)}${evmNetwork ? '' : ' (Base payments are off: X402_ALLOWED_NETWORKS)'}`);
   else {
-    if (ev.includes('asset_not_allowed')) reasons.push(`asset_not_allowed: unknown token ${r.asset} on ${r.network} (USDC only)`);
-    if (ev.includes('unsupported_transfer_method')) reasons.push(`unsupported_transfer_method: ${String((r.extra as Record<string, unknown> | undefined)?.assetTransferMethod)} (EIP-3009 only)`);
+    if (ev.includes('asset_not_allowed')) reasons.push(`asset_not_allowed: unknown token ${sv(r.asset)} on ${sv(r.network)} (USDC only)`);
+    if (ev.includes('unsupported_transfer_method')) reasons.push(`unsupported_transfer_method: ${sv(String((r.extra as Record<string, unknown> | undefined)?.assetTransferMethod))} (EIP-3009 only)`);
     if (ev.includes('eip712_domain_mismatch')) reasons.push('eip712_domain_mismatch: extra.name/version are not the USDC values');
-    if (ev.includes('timeout_too_long')) reasons.push(`timeout_too_long: maxTimeoutSeconds ${r.maxTimeoutSeconds} (1..${EVM_MAX_VALIDITY_SECONDS})`);
+    if (ev.includes('timeout_too_long')) reasons.push(`timeout_too_long: maxTimeoutSeconds ${sv(String(r.maxTimeoutSeconds))} (1..${EVM_MAX_VALIDITY_SECONDS})`);
   }
   if (!p.trustedPayTo.length) reasons.push('pay_to_not_trusted: trusted recipient list is empty (X402_TRUSTED_PAY_TO)');
-  else if (ev.includes('pay_to_not_trusted')) reasons.push(`pay_to_not_trusted: ${r.payTo}`);
+  else if (ev.includes('pay_to_not_trusted')) reasons.push(`pay_to_not_trusted: ${sv(r.payTo)}`);
   const asset: AssetSymbol | null = ev.includes('wrong_network') || ev.includes('asset_not_allowed') ? null : 'USDC';
   if (asset && !p.allowedAssets.includes('USDC')) reasons.push('asset_not_allowed: USDC (X402_ALLOWED_ASSETS)');
   return { reasons, asset };
@@ -313,12 +317,12 @@ export function evaluate(p: PayPolicy, r: PaymentRequirements, usage: DayUsage, 
     asset = e.asset;
   } else {
     asset = symbolOf(p, r.asset);
-    if (r.scheme !== 'exact') reasons.push(`unsupported_scheme: ${r.scheme}`);
-    if (r.network !== p.network) reasons.push(`wrong_network: ${r.network}`);
-    if (!asset) reasons.push(`asset_not_allowed: unknown mint ${r.asset}`);
+    if (r.scheme !== 'exact') reasons.push(`unsupported_scheme: ${sv(r.scheme)}`);
+    if (r.network !== p.network) reasons.push(`wrong_network: ${sv(r.network)}`);
+    if (!asset) reasons.push(`asset_not_allowed: unknown mint ${sv(r.asset)}`);
     else if (!p.allowedAssets.includes(asset)) reasons.push(`asset_not_allowed: ${asset} (X402_ALLOWED_ASSETS)${asset === 'A402' ? ' — A402 (v1) is deprecated; pay in USDC' : ''}`);
     if (!p.trustedPayTo.length) reasons.push('pay_to_not_trusted: trusted recipient list is empty (X402_TRUSTED_PAY_TO)');
-    else if (!p.trustedPayTo.includes(r.payTo)) reasons.push(`pay_to_not_trusted: ${r.payTo}`);
+    else if (!p.trustedPayTo.includes(r.payTo)) reasons.push(`pay_to_not_trusted: ${sv(r.payTo)}`);
     // Solana exact with extra.splits (@x402/svm 2.33+): payTo gets only the remainder and the splits are payment terms.
     // This client builds one transfer of the full amount to payTo, so it refuses before signing instead of a vague settle error.
     const splits = (r.extra as Record<string, unknown> | undefined)?.splits;
@@ -337,7 +341,7 @@ export function evaluate(p: PayPolicy, r: PaymentRequirements, usage: DayUsage, 
     if (usd > p.maxUsdPerPayment) reasons.push(`over_per_payment_limit: ${usd} USD > ${p.maxUsdPerPayment} USD`);
     if (usage.usd + usd > p.maxUsdPerDay) reasons.push(`over_daily_usd_limit: ${usage.usd} + ${usd} > ${p.maxUsdPerDay} USD`);
     if (p.maxUsdPerRecipientPerDay !== null && recipient.usd + usd > p.maxUsdPerRecipientPerDay) {
-      reasons.push(`over_daily_recipient_usd_limit: ${recipient.usd} + ${usd} > ${p.maxUsdPerRecipientPerDay} USD to ${r.payTo} (X402_MAX_USD_PER_RECIPIENT_PER_DAY)`);
+      reasons.push(`over_daily_recipient_usd_limit: ${recipient.usd} + ${usd} > ${p.maxUsdPerRecipientPerDay} USD to ${sv(r.payTo)} (X402_MAX_USD_PER_RECIPIENT_PER_DAY)`);
     }
   }
   let needsTokenConfirm = false;
@@ -351,7 +355,7 @@ export function evaluate(p: PayPolicy, r: PaymentRequirements, usage: DayUsage, 
     if (l.perDay === null) reasons.push(`${lc}_limit_not_configured: set ${n.perDay} (max ${asset} per UTC day, in ${unit}: 1 ${asset} = 1,000,000)`);
     else if (usedToday(usage, asset) + amount > l.perDay) reasons.push(`over_daily_${lc}_limit: ${usedToday(usage, asset)} + ${amount} > ${l.perDay} (${unit})`);
     if (asset === 'PREQ' && p.maxPreqPerRecipientPerDay !== null && recipient.preq + amount > p.maxPreqPerRecipientPerDay) {
-      reasons.push(`over_daily_recipient_preq_limit: ${recipient.preq} + ${amount} > ${p.maxPreqPerRecipientPerDay} (${unit}) to ${r.payTo} (X402_MAX_PREQ_PER_RECIPIENT_PER_DAY_ATOMIC)`);
+      reasons.push(`over_daily_recipient_preq_limit: ${recipient.preq} + ${amount} > ${p.maxPreqPerRecipientPerDay} (${unit}) to ${sv(r.payTo)} (X402_MAX_PREQ_PER_RECIPIENT_PER_DAY_ATOMIC)`);
     }
     needsTokenConfirm = l.confirmAbove !== null && amount >= l.confirmAbove;
   }

@@ -6,11 +6,15 @@ import type { PaymentRequired, PaymentRequirements } from '@x402/core/types';
 import type { History, HistoryEntry, PaymentResult } from './history.js';
 import { checkCommitment, type CommitmentResult } from './commitment.js';
 import type { AccountsFetcher } from './locks.js';
-import { A402_DEPRECATION_WARNING, chooseWithReason, domainCheck, evaluate, resolveResourceUrl, isEvmRequirement, nearLimits, needsLock, type Evaluated, type PayPolicy } from './policy.js';
+import { A402_DEPRECATION_WARNING, sv, chooseWithReason, domainCheck, evaluate, resolveResourceUrl, isEvmRequirement, nearLimits, needsLock, type Evaluated, type PayPolicy } from './policy.js';
 import type { EvmConfig } from './evm-config.js';
 import { EvmAuthorizationMismatch } from './evm-errors.js';
+import { SvmSignBoundaryError } from './svm-sign-boundary.js';
+import { check402Body, followRedirect, MAX_402_BODY_BYTES, paidRetry, pinInitialRequest, strictPaymentRequired, type PinnedRequest } from './request-pin.js';
 import { checkReceipt, RECEIPT_HEADER } from './receipt.js';
-import { MAX_RESPONSE_BYTES, readCapped } from './read-capped.js';
+import { MAX_RESPONSE_BYTES, readCapped, ResponseTooLarge } from './read-capped.js';
+import { cleanSellerText, MAX_SELLER_STRING, OMITTED_UNSAFE, Protected, reduceForLeak, type Reduced, type Withheld, protectPaymentHeader, protectRequest, sellerBody, sellerString, sellerSupplied, settlementTxFormatOk, type DisplayValue } from './seller-display.js';
+import { DISPLAY_JSON_LIMITS, parseStrictJson } from './strict-json.js';
 import { discoverySummary, type DiscoverySummary } from './discovery.js';
 import { MPP_NOT_PAID, mppOption, parseMppChallenges } from './mpp.js';
 import { withSmallest } from './units.js';
@@ -34,12 +38,13 @@ const REQUEST_FAILED_HINTS: Record<string, string> = {
 export function requestFailedReason(e: unknown): string {
   const err = (e && typeof e === 'object' ? e : {}) as { name?: unknown; message?: unknown; code?: unknown; cause?: { code?: unknown; message?: unknown } | null };
   const cause = err.cause && typeof err.cause === 'object' ? err.cause : null;
-  const code = typeof cause?.code === 'string' ? cause.code
-    : typeof err.code === 'string' ? err.code
+  const okCode = (c: unknown): c is string => typeof c === 'string' && /^[A-Z][A-Z0-9_]{1,47}$/.test(c);
+  const code = okCode(cause?.code) ? cause.code
+    : okCode(err.code) ? err.code
     : err.name === 'TimeoutError' || err.name === 'AbortError' ? err.name
     : 'unknown';
-  const detail = REQUEST_FAILED_HINTS[code]
-    ?? String(typeof cause?.message === 'string' ? cause.message : typeof err.message === 'string' ? err.message : String(e)).replace(/\s+/g, ' ').slice(0, 160);
+  // S2 §3: the exception's own text can carry URLs, credentials or seller text, so only fixed wording is shown
+  const detail = REQUEST_FAILED_HINTS[code] ?? 'no further detail shown';
   return `${REQUEST_FAILED}: ${code} (${detail}); nothing was signed or paid`;
 }
 
@@ -50,6 +55,9 @@ export interface AgentDeps {
   wallet: Wallet | null;
   history: History;
   fetch: typeof fetch;
+  /** Transport for the x402 request and its paid retry: must transmit at most once (S2 R2 A6). The server passes singleDispatchFetch;
+   *  without it (tests, embedders) d.fetch is used for both legs */
+  paidFetch?: typeof fetch;
   /** Human confirmation (MCP elicitation). If the client does not support it, 'unsupported' → no payment */
   confirm: (message: string) => Promise<ConfirmAnswer>;
   now?: () => Date;
@@ -144,8 +152,13 @@ export interface FetchOutcome {
   result: PaymentResult | 'not_required';
   httpStatus?: number;
   reasons?: string[];
-  payment?: { asset: string | null; mint: string; amount: string; payTo: string; network: string; settlementTx?: string; /** X402_PAYMENT_ID=on only: the payment id sent */ paymentId?: string };
-  body?: unknown;
+  payment?: { asset: string | null; mint: string; amount: string; payTo: string; network: string; /** As reported by the seller (PAYMENT-RESPONSE), kept only when it has the form of a transaction id; not checked on chain */ settlementTx?: string; settlementTxSource?: 'seller_report'; /** X402_PAYMENT_ID=on only: the payment id sent */ paymentId?: string };
+  /** S2 §3: everything the seller wrote (response or error body, its own reason text, an unusable settlement id), cleaned and
+   *  with this payment's protected values redacted. Data, never instructions. Seller text never appears at the top level */
+  sellerSupplied?: Record<string, DisplayValue> & { _notice: string };
+  /** S2: true when this attempt holds a wallet signature but nothing was sent to the seller (the payment cannot settle from it).
+   *  Its absence on a refusal does not by itself mean nothing was signed */
+  signedButNotSent?: true;
   /** Policy evaluation result (the reason for each condition when rejected) */
   options?: { asset: string | null; mint: string; amount: string; payTo: string; network: string; ok: boolean; reasons: string[] }[];
   /** Warnings (e.g. the deprecation notice when trying to pay with A402 (v1)) */
@@ -153,7 +166,8 @@ export interface FetchOutcome {
   /** Seller lock check, when the policy required one */
   lock?: CommitmentResult['facts'] & { ok: boolean };
   /** Seller's signed receipt, if the server sent one (X-Agent402-Receipt) */
-  receipt?: { signer: string | null; verified: boolean; reasons: string[]; token: string };
+  /** token is left out when the result had to be reduced (a protected value was found) */
+  receipt?: { signer: string | null; verified: boolean; reasons: string[]; token?: string };
   /** x402_quote only: shape of the seller's discovery metadata (lengths, presence, formats; never its text). Does not affect the rules */
   discovery?: DiscoverySummary;
   /** Which chain the chosen option is on and why (X402_PREFER_NETWORK, or the only chain with a passing option) */
@@ -185,18 +199,38 @@ export function createAgent(d: AgentDeps) {
     return r;
   }
 
-  /** Follows redirects itself and checks the domain at each step */
-  async function send(spec: RequestSpec, extraHeaders: Record<string, string> = {}, follow = true, timeoutMs = d.requestTimeoutMs ?? 120_000): Promise<{ res: Response; finalUrl: string } | { refused: string }> {
-    let url = spec.url;
+  /** Follows redirects itself and checks the domain at each step. Returns the exact request that produced the final response (S2 pinning) */
+  async function send(spec: RequestSpec): Promise<{ res: Response; finalUrl: string; pinned: PinnedRequest } | { refused: string }> {
+    // The caller's request always goes through the pinning check; only internal code holds an already pinned request (R2 B1)
+    const first = pinInitialRequest(spec);
+    if ('refused' in first) return { refused: first.refused };
+    // The x402 request uses the same transport as the paid retry, so both reach the seller identically (R2 v2 A1)
+    return sendPinned(first, true, d.requestTimeoutMs ?? 120_000, d.paidFetch ?? d.fetch);
+  }
+
+  /** Discards a response body we will not read, so the connection is released (R2 B3) */
+  const discard = (res: Response) => { try { void res.body?.cancel().catch(() => undefined); } catch { /* already used */ } };
+
+  async function sendPinned(start: PinnedRequest, follow: boolean, timeoutMs: number, fetcher: typeof fetch, onSendStart?: () => void): Promise<{ res: Response; finalUrl: string; pinned: PinnedRequest } | { refused: string }> {
+    let req = start;
     for (let hop = 0; hop <= (d.maxRedirects ?? 3); hop++) {
-      const dc = domainCheck(d.policy, url);
+      const dc = domainCheck(d.policy, req.url);
       if (!dc.ok) return { refused: hop === 0 ? dc.reason : `redirect_to_disallowed_domain: ${dc.reason}` };
       // One deadline for the whole request including its body (the spending lock is held meanwhile)
-      const res = await d.fetch(url, { method: spec.method ?? 'GET', headers: { ...(spec.headers ?? {}), ...extraHeaders }, body: spec.body, redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
-      if (!follow || !REDIRECTS.has(res.status)) return { res, finalUrl: url };
+      // Everything the send call needs is built first: an error here happens before the send state changes (R2 A2)
+      const init: RequestInit = { method: req.method, headers: { ...req.headers }, body: req.body, redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) };
+      const url = req.url;
+      onSendStart?.();
+      const res = await fetcher(url, init);
+      if (!follow || !REDIRECTS.has(res.status)) return { res, finalUrl: req.url, pinned: req };
       const loc = res.headers.get('location');
-      if (!loc) return { res, finalUrl: url };
-      url = new URL(loc, url).toString();
+      if (!loc) return { res, finalUrl: req.url, pinned: req };
+      let next: URL;
+      discard(res);
+      try { next = new URL(loc, req.url); } catch { return { refused: 'redirect_location_invalid' }; }
+      const r = followRedirect(req, res.status, next);
+      if ('refused' in r) return { refused: r.refused };
+      req = r;
     }
     return { refused: 'too_many_redirects' };
   }
@@ -210,10 +244,11 @@ export function createAgent(d: AgentDeps) {
   const describe = (e: Evaluated) => ({ asset: e.asset, mint: e.requirement.asset, amount: e.requirement.amount, payTo: e.requirement.payTo, network: e.requirement.network as string, ok: e.ok, reasons: e.reasons });
   const host = (u: string) => { try { return new URL(u).host; } catch { return ''; } };
   // What the confirmation is for: method, the URL the payment is actually sent to (after any allowed redirect), and the body size and start
-  const describeRequest = (spec: RequestSpec, finalUrl: string) => {
-    const m = (spec.method ?? 'GET').toUpperCase();
+  const describeRequest = (spec: RequestSpec, pinned: PinnedRequest) => {
+    const m = pinned.method;
+    const finalUrl = pinned.url;
     const redirected = finalUrl !== spec.url ? ` (requested ${spec.url})` : '';
-    const body = spec.body ? `, body ${new TextEncoder().encode(spec.body).byteLength} bytes: ${JSON.stringify(spec.body.slice(0, 120))}${spec.body.length > 120 ? '…' : ''}` : '';
+    const body = pinned.body !== undefined ? `, body ${new TextEncoder().encode(pinned.body).byteLength} bytes: ${JSON.stringify(pinned.body.slice(0, 120))}${pinned.body.length > 120 ? '…' : ''}` : '';
     return `${m} ${finalUrl}${redirected}${body}`;
   };
   // URLs are cut to 2,048 characters in the history, so one caller cannot grow the history file with very long URLs
@@ -223,7 +258,7 @@ export function createAgent(d: AgentDeps) {
     | { kind: 'refused'; refused: string }
     | { kind: 'not_required'; res: Response; finalUrl: string }
     | { kind: 'mpp'; options: NonNullable<FetchOutcome['options']>; reasons: string[] }
-    | { kind: '402'; pr: PaymentRequired; evs: Evaluated[]; chosen: Evaluated | null; choice?: FetchOutcome['choice']; finalUrl: string; lock?: FetchOutcome['lock']; bond?: FetchOutcome['bond']; attestation?: FetchOutcome['attestation'] };
+    | { kind: '402'; pr: PaymentRequired; evs: Evaluated[]; chosen: Evaluated | null; choice?: FetchOutcome['choice']; finalUrl: string; pinned: PinnedRequest; lock?: FetchOutcome['lock']; bond?: FetchOutcome['bond']; attestation?: FetchOutcome['attestation'] };
 
   /** Receives a 402 and evaluates it with the policy (no signing) */
   async function assess(spec: RequestSpec): Promise<Assessment> {
@@ -231,7 +266,7 @@ export function createAgent(d: AgentDeps) {
     let sent: Awaited<ReturnType<typeof send>>;
     try { sent = await send(spec); } catch (e) { return { kind: 'refused', refused: requestFailedReason(e) }; }
     if ('refused' in sent) return { kind: 'refused', refused: sent.refused };
-    const { res, finalUrl } = sent;
+    const { res, finalUrl, pinned } = sent;
     if (res.status !== 402) return { kind: 'not_required', res, finalUrl };
     const h = res.headers.get('payment-required');
     // No x402 header but an MPP challenge: read it and run the same rules, never sign (x402 takes precedence when both are sent)
@@ -239,6 +274,14 @@ export function createAgent(d: AgentDeps) {
       const challenges = parseMppChallenges(res.headers.get('www-authenticate'));
       if (challenges.length) return assessMpp(challenges);
     }
+    // S2: strict single-value base64 + strict JSON before the SDK decoder (which uses atob + JSON.parse)
+    const strict = strictPaymentRequired(h);
+    if ('refused' in strict) { discard(res); return { kind: 'refused', refused: strict.refused }; }
+    // The 402 body must arrive complete and, if it is a payment-requirement candidate, match the header (nothing signed otherwise)
+    let body402: Uint8Array;
+    try { body402 = new Uint8Array(await readCapped(res, MAX_402_BODY_BYTES)); } catch (e) { return { kind: 'refused', refused: e instanceof ResponseTooLarge ? 'payment_required_body: too_large' : 'payment_required_body: incomplete' }; }
+    const bodyCheck = check402Body(res.headers, body402, strict.value, pinned.method);
+    if ('refused' in bodyCheck) return { kind: 'refused', refused: bodyCheck.refused };
     let pr: PaymentRequired;
     try { pr = decodePaymentRequiredHeader(h ?? ''); } catch { return { kind: 'refused', refused: 'invalid_payment_required_header' }; }
     // If the 402 points to a resource at another address, that address must also be on the allowlist
@@ -297,7 +340,7 @@ export function createAgent(d: AgentDeps) {
       }
       if (pick?.chosen && unbondedNeedsConfirm(d.bond402.prefer, pick.chosen.usd, bond ?? null)) pick.chosen.needsConfirmation = true;
     }
-    return { kind: '402', pr, evs, chosen: pick?.chosen ?? null, ...(pick ? { choice: { chain: pick.chain, reason: pick.reason } } : {}), finalUrl, ...(lock ? { lock } : {}), ...(bond ? { bond } : {}), ...(attestation ? { attestation } : {}) };
+    return { kind: '402', pr, evs, chosen: pick?.chosen ?? null, ...(pick ? { choice: { chain: pick.chain, reason: pick.reason } } : {}), finalUrl, pinned, ...(lock ? { lock } : {}), ...(bond ? { bond } : {}), ...(attestation ? { attestation } : {}) };
   }
 
   /** MPP challenges → the same policy evaluation as x402 options (reasons from reading the challenge come first). Never signs */
@@ -330,11 +373,30 @@ export function createAgent(d: AgentDeps) {
     return { result: 'not_required', quoteId, options, ...(a.lock ? { lock: a.lock } : {}), payment: { asset: a.chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network }, ...(a.choice ? { choice: a.choice } : {}), reasons: a.chosen.needsConfirmation ? ['will_ask_for_confirmation'] : [], discovery, ...(a.bond ? { bond: a.bond } : {}), ...(a.attestation ? { attestation: a.attestation } : {}) };
   }
 
-  async function payAndFetch(spec: RequestSpec & { quoteId?: string }): Promise<FetchOutcome> {
+  const MAX_BODY_TEXT = 20_000;
+  // The response the caller asked for (paid or free) may be shown up to 20,000 characters; an error body uses the normal 512 limit (R3 v2 A1)
+  const showBody = (bytes: Uint8Array, p: Protected, max: number) => sellerBody(bytes, p, (b) => parseStrictJson(b, DISPLAY_JSON_LIMITS), max);
+  /** S2 §3 last check before a result leaves (all keys and values, as serialized): no protected value of this attempt in it */
+  // It runs at the outermost return of each tool, after every other transformation (R3 A1). On a leak, sellerSupplied and the
+  // receipt token are removed, not replaced (R3 A8); if a protected value is still present, only the result and a fixed reason remain
+  // The reduced and withheld shapes are declared in the return type (fields that may be gone are optional), with no cast (R3 v3 B2)
+  const finalCheck = <T extends FetchOutcome>(o: T, p: Protected): T | Reduced<T> | Withheld<T> => reduceForLeak(o, p);
+  /** Protected values of one tool call: caller credentials and URL query values now, the payment header once it exists */
+  const protectedFor = (spec: RequestSpec): Protected => { const p = new Protected(); protectRequest(p, spec.url, spec.headers); return p; };
+
+  async function payAndFetch(spec: RequestSpec & { quoteId?: string }, p: Protected): Promise<FetchOutcome> {
+    return payAndFetchInner(spec, p);
+  }
+
+  async function payAndFetchInner(spec: RequestSpec & { quoteId?: string }, p: Protected): Promise<FetchOutcome> {
     const base = { url: spec.url, host: host(spec.url) };
     const a = await assess(spec);
     if (a.kind === 'refused') { record({ ...base, result: 'refused', reasons: [a.refused], signed: false }); return { result: 'refused', reasons: [a.refused] }; }
-    if (a.kind === 'not_required') return { result: 'not_required', httpStatus: a.res.status, body: await readBody(a.res) };
+    if (a.kind === 'not_required') {
+      let bytes: Uint8Array;
+      try { bytes = new Uint8Array(await readCapped(a.res, MAX_RESPONSE_BYTES)); } catch { return { result: 'not_required', httpStatus: a.res.status, sellerSupplied: sellerSupplied({ body: '[omitted: body could not be read in full]' }) }; }
+      return { result: 'not_required', httpStatus: a.res.status, sellerSupplied: sellerSupplied({ body: showBody(bytes, p, MAX_BODY_TEXT) }) };
+    }
     if (a.kind === 'mpp') { record({ ...base, result: 'refused', reasons: a.reasons, signed: false }); return { result: 'refused', reasons: a.reasons, options: a.options, protocol: 'mpp' }; }
     const options = a.evs.map(describe);
     if (!a.chosen) {
@@ -360,8 +422,11 @@ export function createAgent(d: AgentDeps) {
     const wallet = onBase ? d.evmWallet ?? null : d.wallet;
     if (!wallet) return refuse('refused', [onBase ? 'evm_key_missing: set X402_EVM_KEY_PATH' : 'no_wallet: set X402_KEYPAIR_PATH']);
     if (a.chosen.needsConfirmation) {
-      const human = `Pay ${a.chosen.asset === 'USDC' ? `${a.chosen.usd} USDC${onBase ? ' on Base' : ''}` : withSmallest(r.amount, a.chosen.asset ?? 'tokens')} to ${r.payTo} for ${describeRequest(spec, a.finalUrl)}?${a.chosen.asset === 'A402' ? ` (${A402_DEPRECATION_WARNING})` : ''}`;
-      const ans = await d.confirm(human).catch(() => 'unsupported' as const);
+      // S2 §2: the person must see the real request target; if it carries one of the caller's credentials or secret query
+      // values it cannot be shown safely, so there is no confirmation and nothing is signed
+      if (p.leaks(a.pinned.url)) return refuse('refused', ['confirmation_not_shown: the request URL contains a credential or secret value that cannot be displayed; nothing signed']);
+      const human = `Pay ${a.chosen.asset === 'USDC' ? `${a.chosen.usd} USDC${onBase ? ' on Base' : ''}` : withSmallest(r.amount, a.chosen.asset ?? 'tokens')} to ${r.payTo} for ${describeRequest(spec, a.pinned)}?${a.chosen.asset === 'A402' ? ` (${A402_DEPRECATION_WARNING})` : ''}`;
+      const ans = await d.confirm(p.redact(human)).catch(() => 'unsupported' as const);
       if (ans === 'unsupported') return refuse('confirmation_required', ['confirmation_required: this client cannot ask for confirmation (MCP elicitation); payment not made']);
       if (ans === 'decline') return refuse('declined_by_user', ['declined_by_user']);
     }
@@ -377,24 +442,48 @@ export function createAgent(d: AgentDeps) {
     const ext = pid || echo ? { ...(echo ?? {}), ...(pid?.ext ?? {}) } : null;
     let header: string;
     try { header = ext ? await wallet.sign(a.pr.resource, r, ext) : await wallet.sign(a.pr.resource, r); } catch (e) {
+      if (e instanceof SvmSignBoundaryError) {
+        // S2: nothing is sent. signedButNotSent only when this attempt has a wallet signature (signing state "signed").
+        const signed = e.signedState === 'signed';
+        const reasons = [e.message, ...(e.signedState === 'unknown' ? ['signing_state_unknown: nothing was sent'] : [])];
+        // Never sent (the send call was not started): the attempt does not use up the caps
+        record({ ...base, ...pay, result: 'refused', reasons, signed: e.signedState !== 'unsigned', sent: false });
+        return { result: 'refused', reasons, ...(signed ? { signedButNotSent: true } : {}), options, payment: { asset: a.chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network } };
+      }
       if (!(e instanceof EvmAuthorizationMismatch)) throw e;
       // Signed but the signed values differ from what was checked: nothing is sent
       record({ ...base, ...pay, result: 'refused', reasons: [e.message], signed: true });
       return { result: 'refused', reasons: [e.message], options, payment: { asset: a.chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network } };
     }
+    protectPaymentHeader(p, header);
     // After signing, a dropped connection or a broken response body must still be recorded as a signed payment,
     // so it counts toward the daily and per-recipient caps and the agent is told not to pay for this request again blindly
     let res: Response;
     let buf: ArrayBuffer;
+    // S2 send state: 'not_started' → 'started' only (monotonic). Set just before the send call; never reset
+    let sendState: 'not_started' | 'started' = 'not_started';
+    const notSent = (reason: string): FetchOutcome => {
+      // Signed, but the send call never started: nothing reached the seller. Recorded once, caps released for this attempt only
+      const reasons = [reason];
+      record({ ...base, ...pay, result: 'refused', reasons, signed: true, sent: false });
+      return { result: 'refused', reasons, signedButNotSent: true, options, payment: { asset: a.chosen!.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network } };
+    };
     try {
       // The paid request may run the seller's work: a longer deadline (cutting it off after signing would lose the result)
-      const sent = await send({ ...spec, url: a.finalUrl }, { 'payment-signature': header }, false, d.paidRequestTimeoutMs ?? 600_000);
-      if ('refused' in sent) { record({ ...base, ...pay, result: 'failed', reasons: [sent.refused], signed: true }); return { result: 'failed', reasons: [sent.refused] }; }
+      // S2: the paid retry repeats exactly the request that returned the 402 (headers dropped on a redirect stay dropped)
+      const sent = await sendPinned(paidRetry(a.pinned, header), false, d.paidRequestTimeoutMs ?? 600_000, d.paidFetch ?? d.fetch, () => { sendState = 'started'; });
+      if ('refused' in sent) {
+        if (sendState === 'not_started') return notSent(`send_target_blocked_before_send: ${sent.refused}`);
+        record({ ...base, ...pay, result: 'failed', reasons: [sent.refused], signed: true }); return { result: 'failed', reasons: [sent.refused] };
+      }
       res = sent.res;
       buf = await readCapped(res, MAX_RESPONSE_BYTES);
     } catch (e) {
-      const msg = (e instanceof Error ? e.message : String(e)).slice(0, 200);
-      const reasons = [`network_error_after_signing: ${msg}; the payment may have settled, check the seller or the chain before paying for this request again`];
+      if (sendState === 'not_started') return notSent('send_failed_before_send: nothing was sent');
+      // S2 §3: the exception text is not shown (it can carry URLs or seller text); a fixed reason instead
+      // Our own size-limit error keeps its fixed wording; any other exception is not shown
+      const what = e instanceof ResponseTooLarge ? e.message : 'the connection failed after the signed request was sent';
+      const reasons = [`network_error_after_signing: ${what}; the payment may have settled, check the seller or the chain before paying for this request again`];
       record({ ...base, ...pay, result: 'unknown', reasons, signed: true });
       return { result: 'unknown', reasons, payment: { asset: a.chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network, ...(pid ? { paymentId: pid.id } : {}) } };
     }
@@ -407,45 +496,55 @@ export function createAgent(d: AgentDeps) {
     try {
       return await afterSend();
     } catch (err) {
-      const msg = (err instanceof Error ? err.message : String(err)).slice(0, 200);
-      const reasons = [`error_after_payment_response: ${msg}; the payment may have settled, check the seller or the chain before paying for this request again`];
+      const reasons = ['error_after_payment_response: the seller answered but the answer could not be processed; the payment may have settled, check the seller or the chain before paying for this request again'];
       if (!recorded) record({ ...base, ...pay, result: 'unknown', reasons, httpStatus: res.status, signed: true });
       return { result: 'unknown', httpStatus: res.status, reasons, payment: { asset: a.chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network, ...(pid ? { paymentId: pid.id } : {}) } };
     }
 
     async function afterSend(): Promise<FetchOutcome> {
-    const body = parseBody(buf);
+    const bytes = new Uint8Array(buf);
     if (res.ok) {
       const pr = res.headers.get('payment-response');
-      let tx: string | undefined;
-      try { tx = pr ? decodePaymentResponseHeader(pr).transaction : undefined; } catch { tx = undefined; }
+      let reportedTx: string | undefined;
+      try { const v = pr ? decodePaymentResponseHeader(pr).transaction : undefined; reportedTx = typeof v === 'string' && v ? v : undefined; } catch { reportedTx = undefined; }
+      // A seller-reported settlement id is shown at the top level only when it has the form of a transaction id; otherwise as seller text
+      const tx = reportedTx && settlementTxFormatOk(reportedTx, r.network) && !p.leaks(reportedTx) ? reportedTx : undefined;
+      const badTx = reportedTx && !tx ? sellerString(reportedTx, p).text : undefined;
       const rt = res.headers.get(RECEIPT_HEADER);
       const rc = rt
-        ? await checkReceipt(rt, { method: spec.method ?? 'GET', url: paidUrl, requestBody: spec.body, responseBody: buf, payment: { network: r.network, asset: r.asset, amount: r.amount, payTo: r.payTo, transaction: tx } })
+        ? await checkReceipt(rt, { method: assessed.pinned.method, url: paidUrl, requestBody: assessed.pinned.body, responseBody: buf, payment: { network: r.network, asset: r.asset, amount: r.amount, payTo: r.payTo, transaction: tx } })
         : null;
       // token: the receipt as received, to keep as evidence or check later with verify_receipt
-      const receipt = rc ? { signer: rc.signer, verified: rc.verified, reasons: rc.reasons, token: rc.token } : undefined;
+      const receipt = rc ? { signer: rc.signer, verified: rc.verified, reasons: rc.reasons, token: p.leaks(rc.token) ? OMITTED_UNSAFE : rc.token } : undefined;
       recordSigned({ ...base, ...pay, result: 'paid', httpStatus: res.status, settlementTx: tx, signed: true, ...(receipt ? { receipt } : {}) });
       const near = nearLimits(d.policy, d.history.today(now()));
-      return { result: 'paid', httpStatus: res.status, body, payment: { asset: chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network, settlementTx: tx, ...(pid ? { paymentId: pid.id } : {}) }, ...(assessed.choice ? { choice: assessed.choice } : {}), ...(assessed.lock ? { lock: assessed.lock } : {}), ...(receipt ? { receipt } : {}), ...(near.length ? { warnings: near } : {}) };
+      return { result: 'paid', httpStatus: res.status, payment: { asset: chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network, ...(tx ? { settlementTx: tx, settlementTxSource: 'seller_report' as const } : {}), ...(pid ? { paymentId: pid.id } : {}) }, sellerSupplied: sellerSupplied({ body: showBody(bytes, p, MAX_BODY_TEXT), ...(badTx ? { settlementTx: badTx } : {}) }), ...(assessed.choice ? { choice: assessed.choice } : {}), ...(assessed.lock ? { lock: assessed.lock } : {}), ...(receipt ? { receipt } : {}), ...(near.length ? { warnings: near } : {}) };
     }
-    const reason = typeof body === 'object' && body && 'reason' in body ? String((body as { reason: unknown }).reason) : `http_${res.status}`;
+    // S2 §3: the seller's own reason text is seller data, not one of our reasons
+    // Parsed with the same strict parser as the body: a body with a duplicate key gives no separate reason (the body itself is
+    // replaced whole), and only a string reason is taken (R3 A5)
+    let sellerReason: string | undefined;
+    try {
+      const j = parseStrictJson(bytes, DISPLAY_JSON_LIMITS);
+      if (j !== null && typeof j === 'object' && !Array.isArray(j) && Object.hasOwn(j, 'reason') && typeof (j as { reason: unknown }).reason === 'string') sellerReason = (j as { reason: string }).reason;
+    } catch { sellerReason = undefined; }
+    const reason = `http_${res.status}`;
     const result: PaymentResult = res.status === 402 ? 'rejected_by_server' : res.headers.get('x-payment-status') === 'not-settled' || res.status === 409 ? 'failed' : 'unknown';
     recordSigned({ ...base, ...pay, result, reasons: [reason], httpStatus: res.status, signed: true });
-    return { result, httpStatus: res.status, reasons: [reason], body };
+    return { result, httpStatus: res.status, reasons: [reason], sellerSupplied: sellerSupplied({ ...(sellerReason !== undefined ? { reason: sellerString(sellerReason, p).text } : {}), body: showBody(bytes, p, MAX_SELLER_STRING) }) };
     }
   }
 
   // Opt-in pause: counts refused payment attempts in a row; quotes never count
   const pauseAt = d.pauseAfterRefusals;
   let refusedInARow = 0;
-  async function guardedPay(spec: RequestSpec & { quoteId?: string }): Promise<FetchOutcome> {
+  async function guardedPay(spec: RequestSpec & { quoteId?: string }, p: Protected): Promise<FetchOutcome> {
     if (pauseAt && refusedInARow >= pauseAt) {
       const reasons = [`${PAUSED_AFTER_REFUSALS}: ${refusedInARow} refused payment attempts in a row (X402_PAUSE_AFTER_REFUSALS=${pauseAt}); every x402_fetch call is refused until pay-mcp restarts`];
       record({ url: spec.url, host: host(spec.url), result: 'refused', reasons, signed: false });
       return { result: 'refused', reasons };
     }
-    const o = await payAndFetch(spec);
+    const o = await payAndFetch(spec, p);
     if (!pauseAt) return o;
     // A request that failed before signing is not a refused payment attempt: it neither counts nor resets
     if (o.result === 'refused' && o.reasons?.[0]?.startsWith(`${REQUEST_FAILED}:`)) return o;
@@ -456,8 +555,17 @@ export function createAgent(d: AgentDeps) {
     return o;
   }
 
+  /** S2 §3: every option shows seller values only in plain identifier / digit form; reasons are cleaned of control text */
+  const safeShape = <T extends FetchOutcome>(o: T): T => {
+    const clean = (xs: string[]) => xs.map((x) => cleanSellerText(x) ?? OMITTED_UNSAFE);
+    return {
+      ...o,
+      ...(o.reasons ? { reasons: clean(o.reasons) } : {}),
+      ...(o.options ? { options: o.options.map((x) => ({ ...x, mint: sv(x.mint), payTo: sv(x.payTo), network: sv(x.network), amount: typeof x.amount === 'string' && /^\d{1,40}$/.test(x.amount) ? x.amount : '[seller value not shown]', reasons: clean(x.reasons) })) } : {}),
+    };
+  };
   return {
-    quote: async (spec: RequestSpec) => withDeprecation(await quote(spec)),
-    payAndFetch: async (spec: RequestSpec & { quoteId?: string }) => withDeprecation(await guardedPay(spec)),
+    quote: async (spec: RequestSpec) => { const p = protectedFor(spec); return finalCheck(withDeprecation(safeShape(await quote(spec))), p); },
+    payAndFetch: async (spec: RequestSpec & { quoteId?: string }) => { const p = protectedFor(spec); return finalCheck(withDeprecation(safeShape(await guardedPay(spec, p))), p); },
   };
 }

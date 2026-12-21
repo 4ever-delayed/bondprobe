@@ -47,6 +47,7 @@ jobs:
               echo "$name@$ver already on npm"
             else
               echo "staging $name@$ver"
-              (cd "out/npm/$p" && npm stage publish --provenance --access public)
+              # dist-tag next: a version reaches latest only after the maintainer's install check (npm dist-tag add <pkg>@<ver> latest)
+              (cd "out/npm/$p" && npm stage publish --provenance --access public --tag next)
             fi
           done

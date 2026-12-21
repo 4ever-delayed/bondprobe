@@ -23,6 +23,9 @@ export interface HistoryEntry {
   settlementTx?: string;
   /** Whether it signed (true if it signed a payment transaction in this request) */
   signed: boolean;
+  /** false only when it is certain that the signed payment was never sent (the send call never started): such an attempt
+   *  does not use up the daily or per-recipient caps. Missing = sent or unknown (counted, conservative) */
+  sent?: boolean;
   /** Seller's signed receipt (public evidence; contains no keys): signer, check result, and the receipt as received */
   receipt?: { signer: string | null; verified: boolean; reasons: string[]; token: string };
   /** x402 payment-identifier sent with this payment (X402_PAYMENT_ID=on and the seller declared the extension) */
@@ -63,7 +66,7 @@ export function jsonlHistory(path: string, mints: () => { USDC: string; PREQ: st
   const signedOn = (now: Date) => {
     const day = now.toISOString().slice(0, 10);
     // Fee-only signatures (amount "0", e.g. settling a bond deal) move no tokens and do not count as payments
-    return read().filter((e) => e.signed && e.at.slice(0, 10) === day && e.amount !== '0');
+    return read().filter((e) => e.signed && e.sent !== false && e.at.slice(0, 10) === day && e.amount !== '0');
   };
   // USD limits are summed across chains: Solana USDC and USDC on Base (and Base Sepolia, conservatively) all count.
   // Older entries without a network are read as Solana, exactly as before
