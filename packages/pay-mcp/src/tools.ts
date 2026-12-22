@@ -71,6 +71,8 @@ export interface PayServerDeps {
   paymentId?: boolean;
   /** Opt-in discovery metadata echo (X402_DISCOVERY_ECHO) */
   discoveryEcho?: boolean;
+  /** Opt-in payment journal for Solana payments (X402_PAYMENT_JOURNAL) */
+  s8?: import('./agent.js').AgentDeps['s8'];
   /** Read-only reader of standing SPL allowances (delegates) on the wallet's token accounts (rpcAllowances). Missing = not shown */
   allowances?: (owner: string, mints: Record<string, string | undefined>) => Promise<TokenAllowance[] | null>;
 }
@@ -134,7 +136,7 @@ export function formElicitationSupported(cap: unknown): boolean {
 }
 
 export function createPayServer(d: PayServerDeps): McpServer {
-  const server = new McpServer({ name: 'bondprobe-pay', version: '0.22.0' }, d.mcpTasks ? taskServerOptions() : undefined);
+  const server = new McpServer({ name: 'bondprobe-pay', version: '0.23.0' }, d.mcpTasks ? taskServerOptions() : undefined);
   const confirm = async (message: string, label = 'Approve this payment or deposit as described above'): Promise<ConfirmAnswer> => {
     if (!formElicitationSupported(server.server.getClientCapabilities()?.elicitation)) return 'unsupported';
     try {
@@ -156,6 +158,8 @@ export function createPayServer(d: PayServerDeps): McpServer {
     maxPrice: z.object({ amount: z.string().max(24).describe('Decimal amount in whole asset units, for example "0.05".'), asset: z.string().max(16).describe('Asset symbol, for example "USDC".') }).optional().describe('Optional per-call ceiling. Any payment option above this amount, or in another asset, is refused before signing (over_call_max_price). Never raises a configured limit.'),
     validUntil: z.string().max(40).optional().describe('Optional ISO time with offset, for example "2026-12-04T09:00:00Z". After this moment nothing is signed (call_expired); checked before signing, also after a confirmation. pay-mcp never signs later on its own.'),
     // Only listed when the user set X402_ATTESTATION_SIGNERS, so the tool schema is unchanged by default
+    // Only listed when the payment journal is on (X402_PAYMENT_JOURNAL), so the tool schema is unchanged by default
+    ...(d.s8 ? { requestId: z.string().max(64).optional().describe('Optional id of this purchase (letters, digits, . _ : -; at most 64). Retries of the same purchase pass the same id: while its payment is unsettled nothing new is signed, and once it finished nothing is paid again (refused with s8:request_closed, final state in s8.intentStatus). Without it, a new id is made and returned.') } : {}),
     ...(d.attestation?.signers.length ? { attestation: z.string().max(4096).optional().describe('Optional signed attestation about the payment receiver (JSON or base64url JSON, v1). Checked offline against X402_ATTESTATION_SIGNERS: BLOCK, invalid, expired or untrusted refuses; WARN asks for confirmation; it never raises a limit.') } : {}),
   };
 

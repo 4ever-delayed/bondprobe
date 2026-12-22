@@ -9,14 +9,14 @@ import { ExactSvmScheme } from '@x402/svm/exact/client';
 import { TOKEN_SYMBOLS, type PayPolicy } from './policy.js';
 import { TOKEN_PROGRAM } from './bond-tx.js';
 import { TOKEN_2022_PROGRAM, strictBase64 } from './svm-verify.js';
-import { signWithBoundary } from './svm-sign-boundary.js';
+import { signWithBoundary, type S8Hooks } from './svm-sign-boundary.js';
 import type { AssetRow } from './svm-payment.js';
 
 export interface Wallet {
   address: string;
   network: string;
   /** Signs one requirement that passed the policy check → PAYMENT-SIGNATURE header value */
-  sign(resource: PaymentRequired['resource'], requirement: PaymentRequirements, extensions?: Record<string, unknown>): Promise<string>;
+  sign(resource: PaymentRequired['resource'], requirement: PaymentRequirements, extensions?: Record<string, unknown>, s8?: S8Hooks): Promise<string>;
   /** Number of signatures made in this process */
   readonly signedCount: number;
   balances(): Promise<Record<string, string>>;
@@ -97,14 +97,14 @@ export async function loadWallet(keyPath: string, policy: PayPolicy, rpcUrl?: st
       signed++;
       return sig;
     },
-    async sign(resource, requirement, extensions) {
+    async sign(resource, requirement, extensions, s8) {
       // The facilitator pays the network fee (extra.feePayer). A seller naming this wallet would make it pay fees outside the USD limits
       const fp = (requirement.extra as Record<string, unknown> | undefined)?.feePayer;
       if (fp === signer.address) throw new Error('fee_payer_is_this_wallet: the seller named this wallet as the fee payer; refused (nothing signed)');
       // extensions: only the payment-identifier echo (X402_PAYMENT_ID=on) and/or the bazaar echo (X402_DISCOVERY_ECHO=on); the official client copies them into the payload
       // S2: the only way to a Solana payment header. Guarded signer, full check of what came back, strict re-decode.
       const header = await signWithBoundary({
-        signer, resource, requirement, ...(extensions ? { extensions } : {}), assetTable, readMint,
+        signer, resource, requirement, ...(extensions ? { extensions } : {}), ...(s8 ? { s8 } : {}), assetTable, readMint,
         makePayload: (sgn, pr) => makeClient(sgn).createPaymentPayload(pr),
       });
       signed++;

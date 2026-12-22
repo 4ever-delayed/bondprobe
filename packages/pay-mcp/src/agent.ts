@@ -9,7 +9,12 @@ import type { AccountsFetcher } from './locks.js';
 import { A402_DEPRECATION_WARNING, sv, chooseWithReason, domainCheck, evaluate, resolveResourceUrl, isEvmRequirement, nearLimits, needsLock, type Evaluated, type PayPolicy } from './policy.js';
 import type { EvmConfig } from './evm-config.js';
 import { EvmAuthorizationMismatch } from './evm-errors.js';
-import { SvmSignBoundaryError } from './svm-sign-boundary.js';
+import { SvmSignBoundaryError, type FetchedBlockhash } from './svm-sign-boundary.js';
+import { createHash } from 'node:crypto';
+import { canonical, JournalHalted } from './s8-journal.js';
+import { S8Refused, type IntentStatus, type PaymentState } from './s8-state.js';
+import { checkAttempt, type ChainReader } from './s8-chain.js';
+import { ataOf } from './bond-tx.js';
 import { check402Body, followRedirect, MAX_402_BODY_BYTES, paidRetry, pinInitialRequest, strictPaymentRequired, type PinnedRequest } from './request-pin.js';
 import { checkReceipt, RECEIPT_HEADER } from './receipt.js';
 import { MAX_RESPONSE_BYTES, readCapped, ResponseTooLarge } from './read-capped.js';
@@ -88,6 +93,13 @@ export interface AgentDeps {
    *  signed transfer, amount, recipient and every rule are unchanged; skipped when the declaration is larger than
    *  DISCOVERY_ECHO_MAX_BYTES (keeps the payment header small). Missing = off */
   discoveryEcho?: boolean;
+  /** S8 payment journal (Solana payments): every payment is reserved, attributed, recorded before it leaves, and an
+   *  unsettled payment blocks a repeat. Missing = S2 behaviour unchanged */
+  s8?: {
+    state: PaymentState; keyed: (purpose: string, value: string) => string; latestBlockhash: () => Promise<FetchedBlockhash>;
+    /** On-chain check of released payments (finalized). Missing = released payments stay unsettled */
+    chain?: { reader: ChainReader; tokenProgramOf: (mint: string) => string | null; minAgeMs?: number; maxPerCall?: number; maxMs?: number };
+  };
 }
 
 /** X402_DISCOVERY_ECHO: unset, empty or 'off' = off; 'on' = on; anything else stops the server at start */
@@ -142,7 +154,7 @@ export function pauseAfterRefusalsFromEnv(env: { X402_PAUSE_AFTER_REFUSALS?: str
 
 export const PAUSED_AFTER_REFUSALS = 'paused_after_refusals';
 
-export interface RequestSpec extends CallConditions { url: string; method?: string; headers?: Record<string, string>; body?: string; /** signed attestation about the receiver (only read when X402_ATTESTATION_SIGNERS is set) */ attestation?: string }
+export interface RequestSpec extends CallConditions { /** S8: the caller's id for this logical purchase (retries pass the same id) */ requestId?: string; url: string; method?: string; headers?: Record<string, string>; body?: string; /** signed attestation about the receiver (only read when X402_ATTESTATION_SIGNERS is set) */ attestation?: string }
 
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
@@ -178,7 +190,12 @@ export interface FetchOutcome {
   bond?: BondCheck & { claimed: true };
   /** Only with X402_ATTESTATION_SIGNERS set and an attestation attached: what was read and its effect on the chosen option */
   attestation?: { effect: 'refuse' | 'confirm' | 'pass'; verdict?: string; signer?: string; expiresAt?: number; reason?: string };
+  /** S8 payment journal: the request id (returned when this call made one), the intent's state, and why a payment was blocked */
+  s8?: { requestId?: string; intentStatus?: IntentStatus; blockedReason?: string; guaranteeScope: string };
 }
+
+/** Fixed text: what the payment journal does and does not guarantee (S8 §0) */
+export const S8_GUARANTEE_SCOPE = 'Blocks a second payment for the same request or resource while an earlier one is unsettled, in this journal only. A payment counts as settled only when its exact transaction is found on chain; not finding it never counts as unpaid. It does not see payments made outside this journal and does not make the seller deliver.';
 
 /** Adds the deprecation warning if the chosen asset is A402 (v1) (there is no path that silently pays with A402) */
 const withDeprecation = <T extends FetchOutcome>(o: T): T =>
@@ -187,6 +204,44 @@ const withDeprecation = <T extends FetchOutcome>(o: T): T =>
 export function createAgent(d: AgentDeps) {
   const now = d.now ?? (() => new Date());
   const quotes = new Map<string, Pinned>();
+  /** Seller-reported settlement ids, by attempt (a search hint only, kept in memory) */
+  const s8Hints = new Map<string, string>();
+  /**
+   * S8 §4: checks this wallet's released, unsettled payments on chain before a new payment is reserved. Only a finding
+   * changes the journal (paid, failed, anomaly); not finding the transaction changes nothing.
+   */
+  async function s8Reconcile(walletAddr: string): Promise<void> {
+    const c = d.s8?.chain;
+    if (!d.s8 || !c) return;
+    const cutoff = now().getTime() - (c.minAgeMs ?? 20_000);
+    let budget = c.maxPerCall ?? 5;
+    // At most this long per payment, RPC calls included (they are aborted): what is not checked now stays unsettled and
+    // is checked before a later payment
+    const deadline = Date.now() + (c.maxMs ?? 30_000);
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), c.maxMs ?? 30_000);
+    timer.unref?.();
+    try {
+    for (const it of d.s8.state.unresolvedFor(walletAddr)) {
+      for (const a of it.attempts) {
+        if (budget <= 0 || Date.now() >= deadline) return;
+        if ((a.status !== 'released' && a.status !== 'unknown') || !(Date.parse(a.at) < cutoff)) continue;
+        const tp = c.tokenProgramOf(it.approval.asset);
+        if (!tp) continue;
+        budget--;
+        let finding;
+        try {
+          finding = await checkAttempt(c.reader, { msgHash: a.msgHash, slot: a.slot, wallet: it.approval.wallet, mint: it.approval.asset, amount: it.approval.amount, payTo: it.approval.payTo, sourceAta: await ataOf(it.approval.wallet, it.approval.asset, tp), destAta: await ataOf(it.approval.payTo, it.approval.asset, tp) }, s8Hints.get(a.attemptId), 25, ac.signal);
+        } catch { continue; }
+        try {
+          if (finding === 'chain_success_matched') { d.s8.state.markResult(a.attemptId, 'chain_success_matched'); s8Hints.delete(a.attemptId); }
+          else if (finding === 'chain_failed') { d.s8.state.markResult(a.attemptId, 'chain_failed'); s8Hints.delete(a.attemptId); }
+          else if (finding === 'anomaly') d.s8.state.markResult(a.attemptId, 'unknown', { anomaly: true });
+        } catch { /* the journal stopped or the state moved on: the next reserve reports it */ }
+      }
+    }
+    } finally { clearTimeout(timer); }
+  }
   const QUOTE_TTL_MS = 5 * 60_000;
   const lockCache = new Map<string, { at: number; r: CommitmentResult }>();
   const LOCK_TTL_MS = 10 * 60_000;
@@ -384,8 +439,13 @@ export function createAgent(d: AgentDeps) {
   /** Protected values of one tool call: caller credentials and URL query values now, the payment header once it exists */
   const protectedFor = (spec: RequestSpec): Protected => { const p = new Protected(); protectRequest(p, spec.url, spec.headers); return p; };
 
+  /** With the payment journal, one payment at a time: each finishes (and is recorded) before the next reserve re-checks the limits */
+  let payChain: Promise<unknown> = Promise.resolve();
   async function payAndFetch(spec: RequestSpec & { quoteId?: string }, p: Protected): Promise<FetchOutcome> {
-    return payAndFetchInner(spec, p);
+    if (!d.s8) return payAndFetchInner(spec, p);
+    const run = payChain.then(() => payAndFetchInner(spec, p));
+    payChain = run.catch(() => undefined);
+    return run;
   }
 
   async function payAndFetchInner(spec: RequestSpec & { quoteId?: string }, p: Protected): Promise<FetchOutcome> {
@@ -405,7 +465,7 @@ export function createAgent(d: AgentDeps) {
       return { result: 'refused', reasons, options, ...(a.lock ? { lock: a.lock } : {}), ...(a.attestation ? { attestation: a.attestation } : {}) };
     }
     const r: PaymentRequirements = a.chosen.requirement;
-    const pay: { network: string; asset?: string; mint: string; amount: string; payTo: string; paymentId?: string } = { network: r.network, asset: a.chosen.asset ?? undefined, mint: r.asset, amount: r.amount, payTo: r.payTo };
+    const pay: { network: string; asset?: string; mint: string; amount: string; payTo: string; paymentId?: string; s8Intent?: string } = { network: r.network, asset: a.chosen.asset ?? undefined, mint: r.asset, amount: r.amount, payTo: r.payTo };
     const refuse = (result: PaymentResult, reasons: string[]): FetchOutcome => {
       record({ ...base, ...pay, result, reasons, signed: false });
       return { result, reasons, options, payment: { asset: a.chosen!.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network } };
@@ -440,24 +500,100 @@ export function createAgent(d: AgentDeps) {
     if (pid) pay.paymentId = pid.id;
     const echo = d.discoveryEcho ? discoveryEchoExtension((a.pr as { extensions?: unknown }).extensions) : null;
     const ext = pid || echo ? { ...(echo ?? {}), ...(pid?.ext ?? {}) } : null;
+
+    // S8 ①: reserve the intent and its amount before anything is signed (Solana only)
+    const j8 = !onBase && d.s8 ? d.s8 : null;
+    let intentId: string | null = null;
+    let attempt: { attemptId: string; gen: number } | null = null;
+    let released = false;
+    let s8out: FetchOutcome['s8'] | undefined;
+    // The spend rules as they stand now, for this payment (re-run at ① ② ④)
+    const recheck = () => {
+      const n = now();
+      const t = d.history.today(n), rt = d.history.recipientToday(r.payTo, n);
+      // Unsettled journal payments keep counting until settled, and payments made today count even when they are missing
+      // from history (a crash before it was written). Those already in today's history (by intent id) are not added again
+      if (j8) {
+        const seen = d.history.s8IntentsToday?.(n) ?? new Set<string>();
+        for (const it of j8.state.limitIntentsFor(wallet.address, n.toISOString().slice(0, 10))) {
+          if (it.intentId === intentId || seen.has(it.intentId)) continue;
+          const usd = it.approval.asset === d.policy.mints.USDC ? Number(it.approval.amount) / 1e6 : 0;
+          const preq = it.approval.asset === d.policy.mints.PREQ ? BigInt(it.approval.amount) : 0n;
+          t.count++; t.usd += usd; t.preq += preq;
+          if (it.approval.payTo === r.payTo) { rt.count++; rt.usd += usd; rt.preq += preq; }
+        }
+      }
+      const e = evaluate(d.policy, r, t, rt, null); return e.ok ? [] : e.reasons;
+    };
+    const s8refuse = (code: string, extra: string[] = []): FetchOutcome => {
+      const reasons = [`s8:${code}`, ...extra];
+      record({ ...base, ...pay, result: 'refused', reasons, signed: false });
+      return { result: 'refused', reasons, options, payment: { asset: a.chosen!.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network }, s8: { ...s8out, blockedReason: code, guaranteeScope: S8_GUARANTEE_SCOPE } };
+    };
+    /** Ends an attempt that never left this wrapper (best effort: a journal that cannot record it stays stopped) */
+    const endAttempt = () => { if (j8 && attempt && !released) { try { j8.state.endBeforeRelease(attempt.attemptId, attempt.gen); } catch { /* journal stopped or state moved on */ } } };
+    if (j8) {
+      await s8Reconcile(wallet.address);
+      const resource = j8.keyed('resource', [a.pinned.method, a.pinned.url, createHash('sha256').update(a.pinned.body ?? '').digest('hex')].join('\n'));
+      // The random payment id is not part of the approval (a retry with the same request id sends a new one)
+      const extKey = ext ? j8.keyed('ext', canonical({ echo: echo ?? null, paymentId: !!pid })) : '';
+      try {
+        const rr = j8.state.reserve({ wallet: wallet.address, network: r.network, asset: r.asset, amount: r.amount, payTo: r.payTo, resource, ext: extKey }, spec.requestId, recheck);
+        intentId = rr.intent.intentId;
+        pay.s8Intent = intentId;
+        s8out = { ...(rr.requestId ? { requestId: rr.requestId } : {}), intentStatus: rr.intent.status, guaranteeScope: S8_GUARANTEE_SCOPE };
+        if (rr.existing && (rr.intent.status === 'paid' || rr.intent.status === 'closed_unpaid')) return s8refuse('request_closed');
+      } catch (e) {
+        if (e instanceof S8Refused) return s8refuse(e.code, e.reasons);
+        if (e instanceof JournalHalted) return s8refuse(`journal_stopped:${e.code}`);
+        throw e;
+      }
+    }
+    const hooks = j8 && intentId ? {
+      latestBlockhash: j8.latestBlockhash,
+      beforeSign: (m: { msgHash: string } & FetchedBlockhash) => { attempt = j8.state.beginSigning(intentId!, m, recheck); },
+      afterSign: (sigHash: string) => { j8.state.recordSigned(attempt!.attemptId, attempt!.gen, sigHash); },
+    } : undefined;
     let header: string;
-    try { header = ext ? await wallet.sign(a.pr.resource, r, ext) : await wallet.sign(a.pr.resource, r); } catch (e) {
+    try { header = hooks ? await wallet.sign(a.pr.resource, r, ext ?? undefined, hooks) : ext ? await wallet.sign(a.pr.resource, r, ext) : await wallet.sign(a.pr.resource, r); } catch (e) {
+      endAttempt();
       if (e instanceof SvmSignBoundaryError) {
         // S2: nothing is sent. signedButNotSent only when this attempt has a wallet signature (signing state "signed").
         const signed = e.signedState === 'signed';
         const reasons = [e.message, ...(e.signedState === 'unknown' ? ['signing_state_unknown: nothing was sent'] : [])];
         // Never sent (the send call was not started): the attempt does not use up the caps
         record({ ...base, ...pay, result: 'refused', reasons, signed: e.signedState !== 'unsigned', sent: false });
-        return { result: 'refused', reasons, ...(signed ? { signedButNotSent: true } : {}), options, payment: { asset: a.chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network } };
+        return { result: 'refused', reasons, ...(signed ? { signedButNotSent: true } : {}), options, payment: { asset: a.chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network }, ...(j8 && intentId ? { s8: { ...s8out, blockedReason: e.message.startsWith('s8:') ? e.message.slice(3) : 'signing_refused', guaranteeScope: S8_GUARANTEE_SCOPE } } : {}) };
       }
       if (!(e instanceof EvmAuthorizationMismatch)) throw e;
       // Signed but the signed values differ from what was checked: nothing is sent
       record({ ...base, ...pay, result: 'refused', reasons: [e.message], signed: true });
       return { result: 'refused', reasons: [e.message], options, payment: { asset: a.chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network } };
     }
-    protectPaymentHeader(p, header);
+    try { protectPaymentHeader(p, header); } catch (e) { endAttempt(); throw e; }
+    // S8 ④: recorded (and the checkpoint moved) before the signed payment leaves this wrapper; a refusal here sends nothing
+    if (j8 && attempt) {
+      try { j8.state.release((attempt as { attemptId: string; gen: number }).attemptId, (attempt as { attemptId: string; gen: number }).gen, recheck); released = true; } catch (e) {
+        endAttempt();
+        const code = e instanceof S8Refused ? e.code : e instanceof JournalHalted ? `journal_stopped:${e.code}` : 'release_failed';
+        const reasons = [`s8:${code}`];
+        record({ ...base, ...pay, result: 'refused', reasons, signed: true, sent: false });
+        return { result: 'refused', reasons, signedButNotSent: true, options, payment: { asset: a.chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network }, s8: { ...s8out, blockedReason: code, guaranteeScope: S8_GUARANTEE_SCOPE } };
+      }
+      if (s8out) s8out.intentStatus = 'pending';
+    } else if (j8) {
+      // A Solana header without a recorded attempt never leaves (the boundary did not run the S8 steps)
+      record({ ...base, ...pay, result: 'refused', reasons: ['s8:attempt_not_recorded'], signed: true, sent: false });
+      return { result: 'refused', reasons: ['s8:attempt_not_recorded'], signedButNotSent: true, options, payment: { asset: a.chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network }, s8: { ...s8out, blockedReason: 'attempt_not_recorded', guaranteeScope: S8_GUARANTEE_SCOPE } };
+    }
     // After signing, a dropped connection or a broken response body must still be recorded as a signed payment,
     // so it counts toward the daily and per-recipient caps and the agent is told not to pay for this request again blindly
+    /** Adds the journal state to every result after the payment left, and records what the seller did (best effort) */
+    const withS8 = (o: FetchOutcome, service?: 'delivered' | 'undelivered' | 'unknown'): FetchOutcome => {
+      if (!j8 || !intentId) return o;
+      if (service) { try { j8.state.setService(intentId, service); } catch { /* the journal stopped: the payment stays unsettled */ } }
+      return { ...o, s8: { ...s8out, ...(o.s8 ?? {}), guaranteeScope: S8_GUARANTEE_SCOPE } };
+    };
     let res: Response;
     let buf: ArrayBuffer;
     // S2 send state: 'not_started' → 'started' only (monotonic). Set just before the send call; never reset
@@ -473,19 +609,19 @@ export function createAgent(d: AgentDeps) {
       // S2: the paid retry repeats exactly the request that returned the 402 (headers dropped on a redirect stay dropped)
       const sent = await sendPinned(paidRetry(a.pinned, header), false, d.paidRequestTimeoutMs ?? 600_000, d.paidFetch ?? d.fetch, () => { sendState = 'started'; });
       if ('refused' in sent) {
-        if (sendState === 'not_started') return notSent(`send_target_blocked_before_send: ${sent.refused}`);
-        record({ ...base, ...pay, result: 'failed', reasons: [sent.refused], signed: true }); return { result: 'failed', reasons: [sent.refused] };
+        if (sendState === 'not_started') return withS8(notSent(`send_target_blocked_before_send: ${sent.refused}`));
+        record({ ...base, ...pay, result: 'failed', reasons: [sent.refused], signed: true }); return withS8({ result: 'failed', reasons: [sent.refused] }, 'unknown');
       }
       res = sent.res;
       buf = await readCapped(res, MAX_RESPONSE_BYTES);
     } catch (e) {
-      if (sendState === 'not_started') return notSent('send_failed_before_send: nothing was sent');
+      if (sendState === 'not_started') return withS8(notSent('send_failed_before_send: nothing was sent'));
       // S2 §3: the exception text is not shown (it can carry URLs or seller text); a fixed reason instead
       // Our own size-limit error keeps its fixed wording; any other exception is not shown
       const what = e instanceof ResponseTooLarge ? e.message : 'the connection failed after the signed request was sent';
       const reasons = [`network_error_after_signing: ${what}; the payment may have settled, check the seller or the chain before paying for this request again`];
       record({ ...base, ...pay, result: 'unknown', reasons, signed: true });
-      return { result: 'unknown', reasons, payment: { asset: a.chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network, ...(pid ? { paymentId: pid.id } : {}) } };
+      return withS8({ result: 'unknown', reasons, payment: { asset: a.chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network, ...(pid ? { paymentId: pid.id } : {}) } }, 'unknown');
     }
     // Everything below runs after a signed payment was sent and answered. Any unexpected error here must not skip the record,
     // so it is caught and recorded as a signed payment with an unknown result (it still counts toward the caps)
@@ -494,11 +630,11 @@ export function createAgent(d: AgentDeps) {
     let recorded = false;
     const recordSigned = (e: Omit<HistoryEntry, 'at'>) => { record(e); recorded = true; };
     try {
-      return await afterSend();
+      return withS8(await afterSend(), res.ok ? 'delivered' : 'undelivered');
     } catch (err) {
       const reasons = ['error_after_payment_response: the seller answered but the answer could not be processed; the payment may have settled, check the seller or the chain before paying for this request again'];
       if (!recorded) record({ ...base, ...pay, result: 'unknown', reasons, httpStatus: res.status, signed: true });
-      return { result: 'unknown', httpStatus: res.status, reasons, payment: { asset: a.chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network, ...(pid ? { paymentId: pid.id } : {}) } };
+      return withS8({ result: 'unknown', httpStatus: res.status, reasons, payment: { asset: a.chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network, ...(pid ? { paymentId: pid.id } : {}) } }, 'unknown');
     }
 
     async function afterSend(): Promise<FetchOutcome> {
@@ -517,6 +653,12 @@ export function createAgent(d: AgentDeps) {
       // token: the receipt as received, to keep as evidence or check later with verify_receipt
       const receipt = rc ? { signer: rc.signer, verified: rc.verified, reasons: rc.reasons, token: p.leaks(rc.token) ? OMITTED_UNSAFE : rc.token } : undefined;
       recordSigned({ ...base, ...pay, result: 'paid', httpStatus: res.status, settlementTx: tx, signed: true, ...(receipt ? { receipt } : {}) });
+      // The seller's id is only a place to look first when this payment is checked on chain later
+      if (j8 && attempt && tx) {
+        // Bounded: the oldest hint goes first (a missing hint only means the chain search starts from the account history)
+        if (s8Hints.size >= 256) s8Hints.delete(s8Hints.keys().next().value as string);
+        s8Hints.set((attempt as { attemptId: string }).attemptId, tx);
+      }
       const near = nearLimits(d.policy, d.history.today(now()));
       return { result: 'paid', httpStatus: res.status, payment: { asset: chosen.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network, ...(tx ? { settlementTx: tx, settlementTxSource: 'seller_report' as const } : {}), ...(pid ? { paymentId: pid.id } : {}) }, sellerSupplied: sellerSupplied({ body: showBody(bytes, p, MAX_BODY_TEXT), ...(badTx ? { settlementTx: badTx } : {}) }), ...(assessed.choice ? { choice: assessed.choice } : {}), ...(assessed.lock ? { lock: assessed.lock } : {}), ...(receipt ? { receipt } : {}), ...(near.length ? { warnings: near } : {}) };
     }

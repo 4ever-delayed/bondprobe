@@ -30,6 +30,8 @@ export interface HistoryEntry {
   receipt?: { signer: string | null; verified: boolean; reasons: string[]; token: string };
   /** x402 payment-identifier sent with this payment (X402_PAYMENT_ID=on and the seller declared the extension) */
   paymentId?: string;
+  /** Payment journal intent this entry belongs to (X402_PAYMENT_JOURNAL=on), so journal amounts are not counted twice */
+  s8Intent?: string;
 }
 
 export interface History {
@@ -39,6 +41,8 @@ export interface History {
   today(now?: Date): { count: number; usd: number; preq: bigint; a402: bigint };
   /** Today's (UTC) signed payments to one recipient: count, USDC total (USD), PREQ total (base units) */
   recipientToday(payTo: string, now?: Date): { count: number; usd: number; preq: bigint };
+  /** Journal intents already counted in today's (UTC) signed payments. Missing = none known (journal amounts are all added) */
+  s8IntentsToday?(now?: Date): Set<string>;
 }
 
 const EVM_USDC_ADDRESSES = new Set<string>(Object.values(EVM_USDC).map((u) => u.address));
@@ -95,6 +99,9 @@ export function jsonlHistory(path: string, mints: () => { USDC: string; PREQ: st
       const xs = signedOn(now).filter((e) => !!e.payTo && normalizePayTo(e.payTo) === normalizePayTo(payTo));
       const m = mints();
       return { count: xs.length, usd: usdOf(xs, m.USDC), preq: sumOf(xs, m.PREQ) };
+    },
+    s8IntentsToday(now = new Date()) {
+      return new Set(signedOn(now).map((e) => e.s8Intent).filter((x): x is string => typeof x === 'string'));
     },
   };
 }

@@ -10,7 +10,8 @@ import { parseStrictJson } from './strict-json.js';
 import { assetRowOf, checkUnsignedMessage, deepEqual, verifyExactSvmPayment, type AssetRow } from './svm-payment.js';
 import { checkMint } from './svm-mint.js';
 import { parseTx, strictBase64, strictEd25519Verify } from './svm-verify.js';
-import { getAddressEncoder, type Address } from '@solana/kit';
+import { getAddressEncoder, getBase58Decoder, type Address } from '@solana/kit';
+import { createHash } from 'node:crypto';
 
 export type SignedState = 'signed' | 'unsigned' | 'unknown';
 export class SvmSignBoundaryError extends Error {
@@ -23,6 +24,21 @@ const UNDEFINED_PATHS = new Set(['resource', 'extensions', 'accepted.extra.memo'
 export interface MintReader { (network: string, mint: string): Promise<{ exists: boolean; owner: string; executable: boolean; data: Uint8Array }> }
 export interface PayloadMaker { (signer: unknown, pr: PaymentRequired): Promise<unknown> }
 
+/** A recent blockhash fetched by this wrapper from the configured RPC of the approved network */
+export interface FetchedBlockhash { blockhash: string; lastValidBlockHeight: number; slot: number }
+
+/**
+ * S8 hooks (payment journal). latestBlockhash is called once before the official client builds the message and, only
+ * when the message's recentBlockhash differs from that answer, once more inside the pre-signing check; it must equal one of those answers (S8 §4-2
+ * attribution: same network RPC, known expiry), otherwise nothing is signed. beforeSign records step ② and may refuse
+ * by throwing; afterSign records step ③ (signature hash) once every check passed, before the header is returned.
+ */
+export interface S8Hooks {
+  latestBlockhash(): Promise<FetchedBlockhash>;
+  beforeSign(m: { msgHash: string } & FetchedBlockhash): void;
+  afterSign(sigHash: string): void;
+}
+
 export interface BoundaryInput {
   signer: KeyPairSigner;
   resource: PaymentRequired['resource'] | undefined;
@@ -32,6 +48,15 @@ export interface BoundaryInput {
   readMint: MintReader;
   /** Builds the payload with the official client using the given (guarded) signer. */
   makePayload: PayloadMaker;
+  /** S8 journal steps ② and ③; absent = S2 behaviour unchanged */
+  s8?: S8Hooks;
+}
+
+const hex = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
+/** recentBlockhash of an unsigned message (parsed as a transaction with no signatures) */
+function messageBlockhash(msg: Uint8Array): string | null {
+  const p = parseTx(Uint8Array.of(0, ...msg));
+  return 'code' in p ? null : getBase58Decoder().decode(p.tx.blockhash);
 }
 
 /** Signs and checks one payment. Returns the header string only when every check passed. */
@@ -62,8 +87,29 @@ export async function signWithBoundary(i: BoundaryInput): Promise<string> {
   try { mintCodes = checkMint({ exists: mint.exists, owner: mint.owner, executable: mint.executable, data: mint.data }, row); } catch { mintCodes = ['mint_check_error']; }
   if (mintCodes.length) throw new SvmSignBoundaryError(`mint_check:${mintCodes.join(',')}`, 'unsigned');
 
-  // The guard checks the exact message against the approval before it signs (R1 A1)
-  const g = guardSigner(id, (msg) => checkUnsignedMessage(msg, approved, table, wallet));
+  // S8: a blockhash fetched by this wrapper before the official client builds the message
+  let before: FetchedBlockhash | null = null;
+  if (i.s8) {
+    try { before = await i.s8.latestBlockhash(); } catch { throw new SvmSignBoundaryError('s8:blockhash_unavailable', 'unsigned'); }
+  }
+  const s8 = i.s8;
+  // The guard checks the exact message against the approval before it signs; with S8, step ② is recorded
+  // inside the same check, after every other rule passed, so a refused or unattributed message is never signed
+  const g = guardSigner(id, async (msg) => {
+    const codes = await checkUnsignedMessage(msg, approved, table, wallet);
+    if (codes.length || !s8) return codes;
+    const bh = messageBlockhash(msg);
+    if (!bh) return ['s8:message_blockhash'];
+    let hit = before && before.blockhash === bh ? before : null;
+    if (!hit) {
+      let again: FetchedBlockhash;
+      try { again = await s8.latestBlockhash(); } catch { return ['s8:blockhash_unavailable']; }
+      if (again.blockhash === bh) hit = again;
+    }
+    if (!hit) return ['s8:blockhash_not_attributed'];
+    try { s8.beforeSign({ msgHash: hex(msg), ...hit }); } catch (e) { return [`s8:${(e as { code?: string }).code ?? 'refused'}`]; }
+    return [];
+  });
   // From here every exit goes through one place that knows whether a signature exists (R1 A6)
   let signedState: SignedState = 'unknown';
   const state = (evidence: boolean | null): SignedState => signingState(g, evidence);
@@ -128,6 +174,8 @@ export async function signWithBoundary(i: BoundaryInput): Promise<string> {
     if (!deepEqual(back, payload)) mismatch(['header_redecode']);
     // A violation recorded while the checks above were running (a late call on a retained signer) still refuses (R1 A5)
     if (g.record.violation) mismatch([`signer_${g.record.violation}`]);
+    // S8 ③: only the signature hash is recorded, before the header leaves this function
+    if (s8) { try { s8.afterSign(hex(sig)); } catch (e) { mismatch([`s8:${(e as { code?: string }).code ?? 'refused'}`]); } }
     return header;
   } catch (e) {
     g.close();
