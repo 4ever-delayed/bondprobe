@@ -20,8 +20,8 @@ export interface ChainTxView {
 }
 
 export interface ChainReader {
-  /** Recent signatures touching an address (finalized), newest first */
-  signaturesFor(address: string, limit: number, signal?: AbortSignal): Promise<{ signature: string; slot: number }[]>;
+  /** Recent signatures touching an address (finalized), newest first; with before, only those older than that signature */
+  signaturesFor(address: string, limit: number, signal?: AbortSignal, before?: string): Promise<{ signature: string; slot: number }[]>;
   /** A finalized transaction, or null when the RPC does not have it */
   transaction(signature: string, signal?: AbortSignal): Promise<ChainTxView | null>;
 }
@@ -95,29 +95,82 @@ export function judgeCandidate(v: ChainTxView, f: AttemptFacts): ChainFinding | 
   return 'chain_success_matched';
 }
 
+/** Page size, page limit and the seller-hint time limit of checkAttempt */
+export const SIG_PAGE = 25;
+export const SIG_MAX_PAGES = 8;
+export const HINT_MS = 2_000;
+
 /**
- * Looks for the attempt's transaction. The seller-reported id (if any) is tried first, then recent signatures of the
- * payer's token account at or after the recorded slot. Any candidate that cannot be read leaves the attempt unknown.
+ * One page of getSignaturesForAddress is used only if it is well formed as a whole: at most `limit` entries, each with a
+ * non-empty signature and a safe non-negative slot, no signature repeated (in the page, from an earlier page or the cursor),
+ * and slots never increasing (within the page and against the previous page).
  */
-export async function checkAttempt(r: ChainReader, f: AttemptFacts, hint?: string, limit = 25, signal?: AbortSignal): Promise<ChainFinding> {
-  const tried = new Set<string>();
-  const judge = async (sig: string): Promise<ChainFinding | null | 'unreadable'> => {
-    if (signal?.aborted) return 'unreadable';
-    if (tried.has(sig)) return null;
-    tried.add(sig);
+export function validPage(list: unknown, limit: number, seen: Set<string>, before: string | undefined, lastSlot: number): list is { signature: string; slot: number }[] {
+  if (!Array.isArray(list) || list.length > limit) return false;
+  let prev = lastSlot;
+  const here = new Set<string>();
+  for (const e of list as { signature?: unknown; slot?: unknown }[]) {
+    if (!e || typeof e.signature !== 'string' || e.signature === '' || !Number.isSafeInteger(e.slot) || (e.slot as number) < 0) return false;
+    if (e.signature === before || seen.has(e.signature) || here.has(e.signature)) return false;
+    if ((e.slot as number) > prev) return false;
+    prev = e.slot as number;
+    here.add(e.signature);
+  }
+  for (const x of here) seen.add(x);
+  return true;
+}
+
+/**
+ * Looks for the attempt's transaction. The seller-reported id (if any) is tried first, with its own time limit; then the
+ * payer's token account history, newest first, in pages of `limit` (at most `maxPages`), keeping only signatures at or
+ * after the recorded slot. Only completed lookups are remembered, so a hint that timed out is fetched again when it shows
+ * up in the history. A malformed page, an RPC error or the signal ends the search as unknown; not finding it is unknown.
+ */
+export async function checkAttempt(r: ChainReader, f: AttemptFacts, hint?: string, limit = SIG_PAGE, signal?: AbortSignal, o: { maxPages?: number; hintMs?: number } = {}): Promise<ChainFinding> {
+  const done = new Set<string>();
+  const judge = async (sig: string, sg?: AbortSignal): Promise<ChainFinding | null | 'unreadable'> => {
+    if (sg?.aborted) return 'unreadable';
+    if (done.has(sig)) return null;
     let v: ChainTxView | null;
-    try { v = await r.transaction(sig, signal); } catch { return 'unreadable'; }
+    try { v = await r.transaction(sig, sg); } catch { return 'unreadable'; }
+    // An answer that arrives after the time limit is not used (and the lookup is not remembered as completed)
+    if (sg?.aborted) return 'unreadable';
+    done.add(sig);
     return v ? judgeCandidate(v, f) : null;
   };
-  if (hint) { const j = await judge(hint); if (j && j !== 'unreadable') return j; }
-  let list: { signature: string; slot: number }[];
-  if (signal?.aborted) return 'unknown';
-  try { list = await r.signaturesFor(f.sourceAta, limit, signal); } catch { return 'unknown'; }
-  for (const c of list) {
+  if (hint) {
+    const ac = new AbortController();
+    const stop = () => ac.abort();
+    const t = setTimeout(stop, o.hintMs ?? HINT_MS);
+    t.unref?.();
+    if (signal?.aborted) ac.abort(); else signal?.addEventListener('abort', stop, { once: true });
+    try {
+      const j = await judge(hint, ac.signal);
+      if (j && j !== 'unreadable') return j;
+    } finally { clearTimeout(t); signal?.removeEventListener('abort', stop); }
+  }
+  const seen = new Set<string>();
+  let before: string | undefined;
+  let lastSlot = Number.MAX_SAFE_INTEGER;
+  for (let page = 0; page < (o.maxPages ?? SIG_MAX_PAGES); page++) {
     if (signal?.aborted) return 'unknown';
-    if (!(c.slot >= f.slot)) continue;
-    const j = await judge(c.signature);
-    if (j && j !== 'unreadable') return j;
+    let list: unknown;
+    try { list = await r.signaturesFor(f.sourceAta, limit, signal, before); } catch { return 'unknown'; }
+    if (!validPage(list, limit, seen, before, lastSlot)) return 'unknown';
+    for (const c of list) {
+      if (signal?.aborted) return 'unknown';
+      if (!(c.slot >= f.slot)) continue;
+      const j = await judge(c.signature, signal);
+      // A history lookup that fails or times out ends the search as unknown (the hint alone may fail and fall back)
+      if (j === 'unreadable') return 'unknown';
+      if (j) return j;
+    }
+    if (list.length < limit) return 'unknown';
+    const oldest = list[list.length - 1]!;
+    // Nothing older than the slot recorded before signing can be this payment
+    if (oldest.slot < f.slot) return 'unknown';
+    before = oldest.signature;
+    lastSlot = oldest.slot;
   }
   return 'unknown';
 }
@@ -125,10 +178,11 @@ export async function checkAttempt(r: ChainReader, f: AttemptFacts, hint?: strin
 /** RPC reader (finalized commitment) for checkAttempt */
 export function rpcChainReader(rpc: (method: string, params: unknown[], signal?: AbortSignal) => Promise<unknown>): ChainReader {
   return {
-    async signaturesFor(address, limit, signal) {
-      const r = (await rpc('getSignaturesForAddress', [address, { limit, commitment: 'finalized' }], signal)) as { signature?: unknown; slot?: unknown }[];
-      if (!Array.isArray(r)) throw new Error('rpc_shape');
-      return r.filter((x) => typeof x?.signature === 'string' && Number.isSafeInteger(x.slot)).map((x) => ({ signature: x.signature as string, slot: x.slot as number }));
+    async signaturesFor(address, limit, signal, before) {
+      const r = (await rpc('getSignaturesForAddress', [address, { limit, commitment: 'finalized', ...(before ? { before } : {}) }], signal)) as { signature?: unknown; slot?: unknown }[];
+      // A malformed entry is not dropped: the whole page is refused
+      if (!Array.isArray(r) || r.some((x) => !x || typeof x.signature !== 'string' || !Number.isSafeInteger(x.slot))) throw new Error('rpc_shape');
+      return r.map((x) => ({ signature: x.signature as string, slot: x.slot as number }));
     },
     async transaction(signature, signal) {
       const r = (await rpc('getTransaction', [signature, { encoding: 'base64', commitment: 'finalized', maxSupportedTransactionVersion: 0 }], signal)) as null | { transaction?: unknown; meta?: { err?: unknown; preTokenBalances?: unknown; postTokenBalances?: unknown } };

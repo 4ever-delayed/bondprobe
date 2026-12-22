@@ -73,11 +73,29 @@ export interface PayServerDeps {
   discoveryEcho?: boolean;
   /** Opt-in payment journal for Solana payments (X402_PAYMENT_JOURNAL) */
   s8?: import('./agent.js').AgentDeps['s8'];
+  /** Set when X402_PAYMENT_JOURNAL=on: whether the journal could be opened (wallet_status, refusal reason) */
+  paymentJournal?: import('./agent.js').AgentDeps['paymentJournal'];
   /** Read-only reader of standing SPL allowances (delegates) on the wallet's token accounts (rpcAllowances). Missing = not shown */
   allowances?: (owner: string, mints: Record<string, string | undefined>) => Promise<TokenAllowance[] | null>;
 }
 
 type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean };
+
+/** Fixed advice per journal reason (no paths) */
+function journalFix(reason: string): string {
+  if (reason === 'lock_stale') return 'a lock from a pay-mcp that is no longer running was found; check that no pay-mcp is running, then delete journal.lock in the journal folder';
+  if (reason === 'lock_held') return 'the journal lock is held by another process or could not be read';
+  if (reason === 'rpc_network_mismatch_or_unreachable') return 'X402_RPC_URL could not be reached or does not serve the configured network';
+  return 'the journal could not be opened or used; nothing is repaired automatically; see the Payment journal section of the README';
+}
+
+/** wallet_status.paymentJournal (X402_PAYMENT_JOURNAL=on only) */
+export function journalStatus(pj: NonNullable<PayServerDeps['paymentJournal']>, s8: PayServerDeps['s8'], hasWallet: boolean): Record<string, string> {
+  if (pj.unavailable) return { state: 'unavailable', reason: pj.unavailable, fix: journalFix(pj.unavailable) };
+  if (!s8) return hasWallet ? { state: 'unavailable', reason: 'journal_open_failed', fix: journalFix('journal_open_failed') } : { state: 'not_started', reason: 'no_wallet', fix: 'set X402_KEYPAIR_PATH' };
+  const stopped = s8.stopped?.() ?? null;
+  return stopped ? { state: 'stopped', reason: stopped, fix: journalFix(stopped) } : { state: 'on' };
+}
 const out = (obj: unknown, isError = false): ToolResult => ({ content: [{ type: 'text', text: JSON.stringify(obj, null, 2) }], ...(isError ? { isError } : {}) });
 const bigintSafe = (o: unknown) => JSON.parse(JSON.stringify(o, (_k, v) => (typeof v === 'bigint' ? v.toString() : v)));
 
@@ -136,7 +154,7 @@ export function formElicitationSupported(cap: unknown): boolean {
 }
 
 export function createPayServer(d: PayServerDeps): McpServer {
-  const server = new McpServer({ name: 'bondprobe-pay', version: '0.23.0' }, d.mcpTasks ? taskServerOptions() : undefined);
+  const server = new McpServer({ name: 'bondprobe-pay', version: '0.24.0' }, d.mcpTasks ? taskServerOptions() : undefined);
   const confirm = async (message: string, label = 'Approve this payment or deposit as described above'): Promise<ConfirmAnswer> => {
     if (!formElicitationSupported(server.server.getClientCapabilities()?.elicitation)) return 'unsupported';
     try {
@@ -218,6 +236,9 @@ export function createPayServer(d: PayServerDeps): McpServer {
         ...(showA402 ? { a402, a402Unit: 'A402 smallest unit (1 A402 = 1,000,000)', a402Display: formatUnits(a402, 'A402') } : {}),
       },
       signedThisSession: d.wallet?.signedCount ?? 0,
+      // Only with X402_PAYMENT_JOURNAL=on: 'on' means the journal opened and no stop condition has been detected (the lock is
+      // not checked again here)
+      ...(d.paymentJournal ? { paymentJournal: journalStatus(d.paymentJournal, d.s8, !!d.wallet) } : {}),
       limits: {
         maxUsdPerPayment: d.policy.maxUsdPerPayment, maxUsdPerDay: d.policy.maxUsdPerDay, maxPaymentsPerDay: d.policy.maxPaymentsPerDay,
         confirmAboveUsd: d.policy.confirmAboveUsd,

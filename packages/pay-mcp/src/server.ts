@@ -15,7 +15,7 @@
 //   X402_TRUST_FILE  sellers added with x402_trust after the human approves (default ~/.agent402/trusted.json; off = no trust tools)
 // Allowlists (X402_ALLOWED_DOMAINS, X402_TRUSTED_PAY_TO) default to empty = reject everything
 // Commands: init (create a dedicated payment wallet key file), export-csv (payment history as CSV), verify-receipt, help
-import { openS8, paymentJournalFromEnv, type S8Runtime } from './s8-runtime.js';
+import { journalReason, openS8, paymentJournalFromEnv, type S8Runtime } from './s8-runtime.js';
 import { TOKEN_PROGRAM } from './bond-tx.js';
 import { TOKEN_2022_PROGRAM } from './svm-verify.js';
 import { attestationPolicyFromEnv } from './attestation.js';
@@ -176,9 +176,11 @@ if (cmd === 'init') {
   // Opt-in payment journal (X402_PAYMENT_JOURNAL=on): if it cannot be opened safely, Solana payments stay off
   let solanaWallet = wallet;
   let s8: S8Runtime | undefined;
-  if (paymentJournalFromEnv(process.env) && wallet) {
+  let journalUnavailable: string | undefined;
+  const journalOn = paymentJournalFromEnv(process.env);
+  if (journalOn && wallet) {
     const o = await openS8({ rpcUrl: rpc, network: policy.network, tokenProgramOf: (m) => (m && m === policy.mints.USDC ? TOKEN_PROGRAM : m && m === policy.mints.PREQ ? TOKEN_2022_PROGRAM : null), ...(process.env.X402_JOURNAL_DIR ? { dir: process.env.X402_JOURNAL_DIR } : {}), ...(process.env.X402_JOURNAL_STORE_DIR ? { storeDir: process.env.X402_JOURNAL_STORE_DIR } : {}) });
-    if ('off' in o) { console.error(`[bondprobe-pay] payment journal could not be opened (${o.off}): Solana payments are off until this is fixed`); solanaWallet = null; }
+    if ('off' in o) { journalUnavailable = journalReason(o.off); console.error(`[bondprobe-pay] payment journal could not be opened (${journalUnavailable}): Solana payments are off until this is fixed`); solanaWallet = null; }
     else {
       s8 = o;
       // A normal shutdown releases the journal lock, so the next start does not report lock_stale
@@ -191,7 +193,7 @@ if (cmd === 'init') {
       if (!process.stdin.readableEnded) process.stdin.once('end', () => { closeJournal(); process.exit(0); });
     }
   }
-  await createPayServer({ policy, trust, envAllow, wallet: solanaWallet, ...(s8 ? { s8 } : {}), history, fetch, paidFetch: singleDispatchFetch, accounts: rpcAccounts(rpc), clock: rpcClock(rpc), bondPolicy: bondPolicyFromEnv(process.env), bondRpc: bondRpc(rpc),
+  await createPayServer({ policy, trust, envAllow, wallet: solanaWallet, ...(s8 ? { s8 } : {}), ...(journalOn ? { paymentJournal: { on: true, ...(journalUnavailable ? { unavailable: journalUnavailable } : {}) } } : {}), history, fetch, paidFetch: singleDispatchFetch, accounts: rpcAccounts(rpc), clock: rpcClock(rpc), bondPolicy: bondPolicyFromEnv(process.env), bondRpc: bondRpc(rpc),
     bondDirectoryUrl: directoryUrlFromEnv(process.env.X402_BOND_DIRECTORY_URL), readTx: rpcReadTx(rpc),
     bondV2Program: resolveV2Program(process.env, rpc), bondV2Policy: bondV2PolicyFromEnv(process.env),
     mcpTasks: mcpTasksFromEnv(process.env.X402_MCP_TASKS), evm, evmWallet, allowances: rpcAllowances(rpc),

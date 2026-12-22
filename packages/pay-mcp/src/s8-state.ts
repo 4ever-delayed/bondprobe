@@ -6,8 +6,8 @@
 // and stops at the first step that refuses. Request ids, resource ids and extension values are stored only as
 // keyed hashes.
 import { randomBytes } from 'node:crypto';
-import { getBase58Encoder } from '@solana/kit';
-import type { Journal, JournalRecord } from './s8-journal.js';
+import { JournalHalted, type Journal, type JournalRecord } from './s8-journal.js';
+import { blockhashOk, recordBodyOk } from './s8-schema.js';
 
 export type IntentStatus = 'open' | 'pending' | 'paid' | 'closed_unpaid' | 'anomaly';
 export type AttemptStatus = 'signing' | 'signed' | 'released' | 'ended_unreleased' | 'chain_success_matched' | 'chain_failed' | 'not_executed_final' | 'unknown';
@@ -91,12 +91,6 @@ const TERMINAL_INTENT: ReadonlySet<IntentStatus> = new Set(['paid', 'closed_unpa
 
 const id = () => randomBytes(12).toString('hex');
 
-/** A recent blockhash is base58 that decodes to exactly 32 bytes. */
-function isBlockhash(s: unknown): boolean {
-  if (typeof s !== 'string' || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s)) return false;
-  try { return getBase58Encoder().encode(s).length === 32; } catch { return false; }
-}
-
 export interface ReserveResult { intent: Intent; requestId?: string; existing: boolean }
 
 export class PaymentState {
@@ -112,6 +106,12 @@ export class PaymentState {
   private readonly put: (body: Record<string, unknown>) => JournalRecord;
   /** Set while a transition runs: a transition started from inside another (e.g. from a policy callback) is refused */
   private busy = false;
+  /** Records applied so far (the first must be the only genesis) */
+  private applied = 0;
+  /** Set when a record this state was about to write was not in the expected form: nothing more is written */
+  private stoppedCode: 'journal_corrupt' | null = null;
+  /** Why this payment state stopped writing (a record not in the expected form), or null */
+  stopped(): string | null { return this.stoppedCode; }
 
   constructor(private readonly j: Journal, o: S8Options = {}) {
     this.window = o.repurchaseWindowMs ?? 24 * 3600 * 1000;
@@ -123,14 +123,46 @@ export class PaymentState {
 
   /** Runs one transition exclusively: no other transition may start until it ends (reads stay allowed). */
   private exclusive<T>(f: () => T): T {
+    if (this.stoppedCode) throw new JournalHalted(this.stoppedCode);
     if (this.busy) throw new S8Refused('bad_state');
     this.busy = true;
     try { return f(); } finally { this.busy = false; }
   }
 
   // ---- replay: the journal is the only source of state ----
+  /**
+   * Whether a record body fits: its exact form (s8-schema) and the state it applies to (the same rules the writer follows).
+   * Used before a record is written and for every record when the journal is replayed.
+   */
+  private fits(body: unknown): boolean {
+    if (!recordBodyOk(body)) return false;
+    const b = body as Record<string, unknown>;
+    const att = () => { const iid = this.attemptIntent.get(b.attemptId as string); const it = iid ? this.intents.get(iid) : undefined; const a = it?.attempts.find((x) => x.attemptId === b.attemptId); return it && a ? { it, a } : null; };
+    const ended = (it: Intent) => it.attempts.every((a) => a.status === 'ended_unreleased' || a.status === 'not_executed_final');
+    // Exactly one genesis, and it comes first
+    if ((b.type === 'genesis') !== (this.applied === 0)) return false;
+    switch (b.type) {
+      case 'genesis': return true;
+      case 'intent': return !this.intents.has(b.intentId as string) && !this.byRequest.has(b.request as string) && b.approvalKey === this.approvalKey(b.approval as Approval);
+      case 'attempt': {
+        const it = this.intents.get(b.intentId as string);
+        return !!it && it.status === 'open' && !it.resignRevoked && ended(it) && !this.attemptIntent.has(b.attemptId as string) && !this.msgOwner.has(this.msgKey(it.approval, b.msgHash as string));
+      }
+      case 'signed': { const x = att(); return !!x && x.a.status === 'signing' && x.a.gen === x.it.gen; }
+      case 'released': { const x = att(); return !!x && x.a.status === 'signed' && x.a.gen === x.it.gen && x.it.status === 'open'; }
+      case 'ended_unreleased': { const x = att(); return !!x && (x.a.status === 'signing' || x.a.status === 'signed') && x.a.gen === x.it.gen; }
+      case 'closed_unpaid': { const it = this.intents.get(b.intentId as string); return !!it && it.status === 'open' && ended(it); }
+      // chain_failed and chain_success_matched are final for their attempt: no later result fits
+      case 'result': { const x = att(); return !!x && (x.a.status === 'released' || x.a.status === 'unknown') && !TERMINAL_INTENT.has(x.it.status); }
+      case 'service': return this.intents.has(b.intentId as string);
+      default: return false;
+    }
+  }
+
   private apply(r: JournalRecord): void {
     const b = r.body as Record<string, unknown>;
+    if (!this.fits(b)) throw new JournalHalted('journal_corrupt');
+    this.applied++;
     switch (b.type) {
       case 'genesis': return;
       case 'intent': {
@@ -164,6 +196,8 @@ export class PaymentState {
   }
 
   private record(body: Record<string, unknown>): void {
+    // A record not in the expected form is never written; this state then stops writing (the last recorded state stays)
+    if (!this.fits(body)) { this.stoppedCode = 'journal_corrupt'; throw new JournalHalted('journal_corrupt'); }
     const r = this.put(body);
     this.apply(r);
   }
@@ -284,7 +318,7 @@ export class PaymentState {
   private beginSigningIn(intentId: string, input: { msgHash: string; blockhash: string; lastValidBlockHeight: number; slot: number }, policy: () => string[]): { attemptId: string; gen: number } {
     // Snapshot the signing data before any check; only the snapshot is checked and recorded
     const m = { msgHash: input.msgHash, blockhash: input.blockhash, lastValidBlockHeight: input.lastValidBlockHeight, slot: input.slot };
-    if (typeof m.msgHash !== 'string' || !isBlockhash(m.blockhash)) throw new S8Refused('bad_state');
+    if (typeof m.msgHash !== 'string' || !blockhashOk(m.blockhash)) throw new S8Refused('bad_state');
     if (!Number.isSafeInteger(m.lastValidBlockHeight) || m.lastValidBlockHeight < 0 || !Number.isSafeInteger(m.slot) || m.slot < 0) throw new S8Refused('bad_state');
     const it = this.intents.get(intentId);
     if (!it || it.status !== 'open') throw new S8Refused('bad_state');
@@ -365,6 +399,7 @@ export class PaymentState {
   /**
    * Records an independent on-chain finding for a released attempt. chain_failed and unknown keep the intent
    * pending (no new payment right); anomaly marks the intent; chain_success_matched makes it paid (final).
+   * chain_failed and chain_success_matched are final for the attempt: no later finding is recorded for it.
    */
   markResult(attemptId: string, result: 'chain_success_matched' | 'chain_failed' | 'unknown', opts: { anomaly?: boolean } = {}): void {
     return this.exclusive(() => this.markResultIn(attemptId, result, opts));
@@ -372,7 +407,8 @@ export class PaymentState {
 
   private markResultIn(attemptId: string, result: 'chain_success_matched' | 'chain_failed' | 'unknown', opts: { anomaly?: boolean }): void {
     const it = this.intentOfAttempt(attemptId), a = this.attemptOf(attemptId);
-    if (!['released', 'unknown', 'chain_failed'].includes(a.status)) throw new S8Refused('bad_state');
+    // chain_failed and chain_success_matched are final for their attempt: nothing more is recorded for it
+    if (!['released', 'unknown'].includes(a.status)) throw new S8Refused('bad_state');
     if (it.status === 'paid' || it.status === 'closed_unpaid') throw new S8Refused('bad_state');
     this.record({ type: 'result', attemptId, result, ...(opts.anomaly ? { anomaly: true } : {}), at: this.now().toISOString() });
   }

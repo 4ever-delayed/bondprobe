@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { Keypair } from '@solana/web3.js';
 import { afterEach, describe, expect, it } from 'vitest';
-import { encodePaymentRequiredHeader } from '@x402/core/http';
+import { encodePaymentRequiredHeader, encodePaymentResponseHeader } from '@x402/core/http';
 import type { PaymentRequirements } from '@x402/core/types';
 import { createAgent } from '@bondprobe/pay-mcp/agent';
 import { jsonlHistory } from '@bondprobe/pay-mcp/history';
@@ -43,7 +43,7 @@ let clock = Date.parse('2026-12-22T10:00:00Z');
 const now = () => new Date(clock);
 const tick = (ms: number) => { clock += ms; };
 
-function proc(dir: string, o: { stop?: Stop; writeFail?: WriteFail; amount?: string; paid?: () => Response | Promise<Response>; chain?: ChainReader; msgHash?: string; walletAddr?: string; ledger?: { paid: string[] }; maxPerDay?: string; env?: Partial<PolicyEnv>; onReceive?: () => void; payToFor?: (url: string) => string } = {}) {
+function proc(dir: string, o: { stop?: Stop; writeFail?: WriteFail; amount?: string; paid?: () => Response | Promise<Response>; chain?: ChainReader; msgHash?: string; walletAddr?: string; ledger?: { paid: string[] }; maxPerDay?: string; env?: Partial<PolicyEnv>; onReceive?: () => void; payToFor?: (url: string) => string; chainOpts?: { maxPerCall?: number; perAttemptMs?: number; maxMs?: number; minAgeMs?: number } } = {}) {
   const amount = o.amount ?? '20000';
   const policy = policyFromEnv({ ...BASE, X402_MAX_PAYMENTS_PER_DAY: o.maxPerDay ?? '20', ...(o.env ?? {}) } as PolicyEnv);
   // After a stop nothing more is written anywhere (the process is gone): history writes are dropped too
@@ -94,7 +94,7 @@ function proc(dir: string, o: { stop?: Stop; writeFail?: WriteFail; amount?: str
     const pr = { x402Version: 2, resource: { url: r.url }, accepts: [req(r.url)] };
     return new Response(JSON.stringify(pr), { status: 402, headers: { 'payment-required': encodePaymentRequiredHeader(pr as never) } });
   }) as typeof fetch;
-  const s8 = { state, keyed: (p: string, v: string) => journal.keyed(p, v), latestBlockhash: async () => ({ blockhash: BHASH, lastValidBlockHeight: 100, slot: 50 }), ...(o.chain ? { chain: { reader: o.chain, tokenProgramOf: () => TOKEN_PROGRAM } } : {}) };
+  const s8 = { state, keyed: (p: string, v: string) => journal.keyed(p, v), latestBlockhash: async () => ({ blockhash: BHASH, lastValidBlockHeight: 100, slot: 50 }), ...(o.chain ? { chain: { reader: o.chain, tokenProgramOf: () => TOKEN_PROGRAM, ...(o.chainOpts ?? {}) } } : {}) };
   const agent = createAgent({ policy, wallet: wallet as never, history: history as never, fetch: f, confirm: async () => 'accept', s8, now });
   return { agent, signs, ledger, state, journal, history: realHistory };
 }
@@ -373,5 +373,20 @@ describe('S8 §7 conflicting and concurrent calls', () => {
     let code = '';
     try { proc(dir); } catch (e) { code = (e as { code?: string }).code ?? ''; }
     expect(code).toBe('lock_held');
+  });
+
+  it('a slow RPC cannot keep later unsettled payments unchecked: successive payments start the check at a different one', async () => {
+    const ids = ['J', 'K', 'L'].map((c) => 'LnrbZDPq59Ywk2Ddy9zVxg7KVaDBPRpikn7V7A3ZWgEb2JK6JYLkQKJCbqyeji46k7svBPp5UsFu4v4mh1DGzT' + c);
+    let k = 0;
+    const asked: string[] = [];
+    // Every lookup hangs until its own per-attempt limit aborts it
+    const hang = (signal?: AbortSignal) => new Promise<never>((_r, rej) => { if (signal?.aborted) rej(new Error('aborted')); signal?.addEventListener('abort', () => rej(new Error('aborted'))); });
+    const reader: ChainReader = { async signaturesFor(_a, _l, signal) { return hang(signal); }, async transaction(sig, signal) { asked.push(sig); return hang(signal); } };
+    const p = proc(newDir(), { chain: reader, walletAddr: fxWallet.pk, chainOpts: { maxPerCall: 1, perAttemptMs: 30 }, paid: () => new Response('{}', { status: 200, headers: { 'payment-response': encodePaymentResponseHeader({ success: true, transaction: ids[k++]!, network: NETWORKS.devnet as never, payer: 'P' }) } }) });
+    for (const path of ['a', 'b', 'c']) expect((await attempt(p, { url: `https://${HOST}/${path}` }) as { result: string }).result).toBe('paid');
+    tick(21_000);
+    for (let i = 0; i < 3; i++) await attempt(p, { url: `https://${HOST}/next${i}` });
+    expect(new Set(asked)).toEqual(new Set(ids));
+    expect(p.signs.length).toBe(3);
   });
 });

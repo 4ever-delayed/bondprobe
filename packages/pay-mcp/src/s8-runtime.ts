@@ -7,6 +7,7 @@ import { openJournal } from './s8-journal.js';
 import { PaymentState } from './s8-state.js';
 import type { FetchedBlockhash } from './svm-sign-boundary.js';
 import { rpcChainReader, type ChainReader } from './s8-chain.js';
+import { blockhashOk } from './s8-schema.js';
 
 /** X402_PAYMENT_JOURNAL: unset, empty or 'off' = off; 'on' = on; anything else stops the server at start */
 export function paymentJournalFromEnv(env: { X402_PAYMENT_JOURNAL?: string }): boolean {
@@ -33,8 +34,8 @@ export function latestBlockhashFrom(rpc: Rpc): () => Promise<FetchedBlockhash> {
   return async () => {
     const r = (await rpc('getLatestBlockhash', [{ commitment: 'confirmed' }])) as { context?: { slot?: unknown }; value?: { blockhash?: unknown; lastValidBlockHeight?: unknown } };
     const blockhash = r?.value?.blockhash, lvbh = r?.value?.lastValidBlockHeight, slot = r?.context?.slot;
-    if (typeof blockhash !== 'string' || !Number.isSafeInteger(lvbh) || !Number.isSafeInteger(slot)) throw new Error('rpc_shape');
-    return { blockhash, lastValidBlockHeight: lvbh as number, slot: slot as number };
+    if (!blockhashOk(blockhash) || !Number.isSafeInteger(lvbh) || (lvbh as number) < 0 || !Number.isSafeInteger(slot) || (slot as number) < 0) throw new Error('rpc_shape');
+    return { blockhash: blockhash as string, lastValidBlockHeight: lvbh as number, slot: slot as number };
   };
 }
 
@@ -45,7 +46,13 @@ export async function rpcServesNetwork(rpc: Rpc, network: string): Promise<boole
   try { const g = await rpc('getGenesisHash', []); return typeof g === 'string' && g.startsWith(ref); } catch { return false; }
 }
 
-export interface S8Runtime { state: PaymentState; keyed: (purpose: string, value: string) => string; latestBlockhash: () => Promise<FetchedBlockhash>; chain: { reader: ChainReader; tokenProgramOf: (mint: string) => string | null }; /** Releases the journal lock (call once at shutdown) */ close: () => void }
+export interface S8Runtime { state: PaymentState; keyed: (purpose: string, value: string) => string; latestBlockhash: () => Promise<FetchedBlockhash>; chain: { reader: ChainReader; tokenProgramOf: (mint: string) => string | null }; /** Releases the journal lock (call once at shutdown) */ close: () => void; /** Why the journal stopped after it was opened (lock_lost, write_failed, or journal_corrupt when a record was refused before writing), or null */ stopped?: () => string | null }
+
+/** Reasons the journal can be unavailable or stopped; any other value is reported as journal_open_failed */
+export const JOURNAL_REASONS: readonly string[] = ['rpc_network_mismatch_or_unreachable', 'lock_held', 'lock_stale', 'lock_lost', 'journal_corrupt', 'journal_missing', 'store_config_missing', 'store_id_mismatch', 'journal_behind', 'key_missing', 'key_mismatch', 'write_failed'];
+export function journalReason(code: unknown): string {
+  return typeof code === 'string' && JOURNAL_REASONS.includes(code) ? code : 'journal_open_failed';
+}
 
 /**
  * Opens the journal for one server process. Returns null with a reason when payments must stay off.
@@ -60,8 +67,8 @@ export async function openS8(o: { rpcUrl: string; network: string; tokenProgramO
     const j = openJournal({ dir: o.dir ?? join(base, 'journal'), configPath: join(store, 'store.json'), keyPath: join(store, 'store.key') });
     let state: PaymentState;
     try { state = new PaymentState(j); } catch (e) { j.close(); throw e; }
-    return { state, keyed: (p, v) => j.keyed(p, v), latestBlockhash: latestBlockhashFrom(rpc), chain: { reader: rpcChainReader(rpc), tokenProgramOf: o.tokenProgramOf }, close: () => j.close() };
+    return { state, keyed: (p, v) => j.keyed(p, v), latestBlockhash: latestBlockhashFrom(rpc), chain: { reader: rpcChainReader(rpc), tokenProgramOf: o.tokenProgramOf }, close: () => j.close(), stopped: () => j.halted() ?? state.stopped() };
   } catch (e) {
-    return { off: (e as { code?: string }).code ?? 'journal_open_failed' };
+    return { off: journalReason((e as { code?: unknown }).code) };
   }
 }

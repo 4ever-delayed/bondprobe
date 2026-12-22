@@ -8,6 +8,7 @@ import { NETWORKS } from '../src/policy.js';
 
 const dirs: string[] = [];
 afterEach(() => { while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true }); });
+const BH = '4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi';
 const DEVNET_GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 function fakeRpc(results: Record<string, unknown>): typeof fetch {
   return (async (_u: RequestInfo | URL, init?: RequestInit) => {
@@ -31,10 +32,17 @@ describe('S8 runtime', () => {
   });
   it('blockhash source: confirmed commitment, expiry height and slot; malformed answers throw', async () => {
     let params: unknown;
-    const f = (async (_u: RequestInfo | URL, init?: RequestInit) => { params = JSON.parse(String(init!.body)).params; return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { context: { slot: 7 }, value: { blockhash: 'B', lastValidBlockHeight: 9 } } })); }) as typeof fetch;
-    expect(await latestBlockhashFrom(jsonRpc('http://rpc', f))()).toEqual({ blockhash: 'B', lastValidBlockHeight: 9, slot: 7 });
+    const f = (async (_u: RequestInfo | URL, init?: RequestInit) => { params = JSON.parse(String(init!.body)).params; return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { context: { slot: 7 }, value: { blockhash: BH, lastValidBlockHeight: 9 } } })); }) as typeof fetch;
+    expect(await latestBlockhashFrom(jsonRpc('http://rpc', f))()).toEqual({ blockhash: BH, lastValidBlockHeight: 9, slot: 7 });
     expect(params).toEqual([{ commitment: 'confirmed' }]);
     await expect(latestBlockhashFrom(jsonRpc('http://rpc', fakeRpc({ getLatestBlockhash: { value: {} } })))()).rejects.toThrow();
+    // a blockhash that is not base58 of exactly 32 bytes is a malformed answer
+    for (const [lvbh, slot] of [[-1, 7], [9, -1]]) {
+      await expect(latestBlockhashFrom(jsonRpc('http://rpc', fakeRpc({ getLatestBlockhash: { context: { slot }, value: { blockhash: BH, lastValidBlockHeight: lvbh } } })))()).rejects.toThrow('rpc_shape');
+    }
+    for (const bad of ['B', 'z'.repeat(32), 'z'.repeat(44), '0'.repeat(44)]) {
+      await expect(latestBlockhashFrom(jsonRpc('http://rpc', fakeRpc({ getLatestBlockhash: { context: { slot: 7 }, value: { blockhash: bad, lastValidBlockHeight: 9 } } })))()).rejects.toThrow('rpc_shape');
+    }
   });
   it('opens the journal when the network matches; reports why payments stay off otherwise', async () => {
     const root = mkdtempSync(join(tmpdir(), 's8rt-')); dirs.push(root);

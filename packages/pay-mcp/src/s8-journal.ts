@@ -59,6 +59,8 @@ export interface Journal {
   claim(): (body: Record<string, unknown>) => JournalRecord;
   /** Durably records the current last record as the checkpoint (outside the journal). Throws when that is not certain. */
   checkpoint(): void;
+  /** The reason this open journal stopped after a failed or uncertain write or a lost lock (null while usable) */
+  halted(): JournalHalt | null;
   /** Keyed hash of a value (never stored in clear): resource ids, request ids, payment ids. */
   keyed(purpose: string, value: string | Uint8Array): string;
   close(): void;
@@ -324,6 +326,7 @@ export function openJournal(input: JournalPaths, now: () => Date = () => new Dat
         try { writeDurable(paths.configPath, JSON.stringify(next) + '\n'); } catch { broken = 'write_failed'; throw new JournalHalted('write_failed'); }
         cfg = next;
       },
+      halted() { return broken; },
       keyed(purpose, value) {
         return createHmac('sha256', k).update(`bondprobe-s8:${purpose}\n`).update(typeof value === 'string' ? Buffer.from(value, 'utf8') : value).digest('hex');
       },

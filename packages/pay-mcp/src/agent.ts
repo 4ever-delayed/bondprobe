@@ -13,7 +13,7 @@ import { SvmSignBoundaryError, type FetchedBlockhash } from './svm-sign-boundary
 import { createHash } from 'node:crypto';
 import { canonical, JournalHalted } from './s8-journal.js';
 import { S8Refused, type IntentStatus, type PaymentState } from './s8-state.js';
-import { checkAttempt, type ChainReader } from './s8-chain.js';
+import { checkAttempt, SIG_PAGE, type ChainReader } from './s8-chain.js';
 import { ataOf } from './bond-tx.js';
 import { check402Body, followRedirect, MAX_402_BODY_BYTES, paidRetry, pinInitialRequest, strictPaymentRequired, type PinnedRequest } from './request-pin.js';
 import { checkReceipt, RECEIPT_HEADER } from './receipt.js';
@@ -98,8 +98,13 @@ export interface AgentDeps {
   s8?: {
     state: PaymentState; keyed: (purpose: string, value: string) => string; latestBlockhash: () => Promise<FetchedBlockhash>;
     /** On-chain check of released payments (finalized). Missing = released payments stay unsettled */
-    chain?: { reader: ChainReader; tokenProgramOf: (mint: string) => string | null; minAgeMs?: number; maxPerCall?: number; maxMs?: number };
+    chain?: { reader: ChainReader; tokenProgramOf: (mint: string) => string | null; minAgeMs?: number; maxPerCall?: number; maxMs?: number; perAttemptMs?: number };
+    /** Why the journal stopped after it was opened, or null */
+    stopped?: () => string | null;
   };
+  /** Set only when X402_PAYMENT_JOURNAL=on. unavailable: the journal could not be opened (one of JOURNAL_REASONS) and
+   *  Solana payments are off */
+  paymentJournal?: { on: true; unavailable?: string };
 }
 
 /** X402_DISCOVERY_ECHO: unset, empty or 'off' = off; 'on' = on; anything else stops the server at start */
@@ -135,11 +140,16 @@ export function newPaymentId(): string {
   return `pay_${crypto.randomUUID().replace(/-/g, '')}`;
 }
 
+/** Whether the 402 declares the payment-identifier extension as an object (the only form an id is sent for) */
+export function declaresPaymentId(declared: unknown): boolean {
+  const decl = declared && typeof declared === 'object' && !Array.isArray(declared) ? (declared as Record<string, unknown>)['payment-identifier'] : undefined;
+  return !!decl && typeof decl === 'object' && !Array.isArray(decl);
+}
+
 /** Echo of a declared payment-identifier extension with the id added (null when the 402 does not declare it as an object) */
 export function paymentIdExtension(declared: unknown, id: string): Record<string, unknown> | null {
-  const decl = declared && typeof declared === 'object' && !Array.isArray(declared) ? (declared as Record<string, unknown>)['payment-identifier'] : undefined;
-  if (!decl || typeof decl !== 'object' || Array.isArray(decl)) return null;
-  const d = decl as Record<string, unknown>;
+  if (!declaresPaymentId(declared)) return null;
+  const d = (declared as Record<string, unknown>)['payment-identifier'] as Record<string, unknown>;
   const info = d.info && typeof d.info === 'object' && !Array.isArray(d.info) ? (d.info as Record<string, unknown>) : {};
   return { 'payment-identifier': { ...d, info: { ...info, id } } };
 }
@@ -206,6 +216,8 @@ export function createAgent(d: AgentDeps) {
   const quotes = new Map<string, Pinned>();
   /** Seller-reported settlement ids, by attempt (a search hint only, kept in memory) */
   const s8Hints = new Map<string, string>();
+  /** Where the next check starts among this wallet's unsettled attempts (in memory), so a slow one cannot keep the others unchecked */
+  const s8Rotation = new Map<string, number>();
   /**
    * S8 §4: checks this wallet's released, unsettled payments on chain before a new payment is reserved. Only a finding
    * changes the journal (paid, failed, anomaly); not finding the transaction changes nothing.
@@ -214,32 +226,43 @@ export function createAgent(d: AgentDeps) {
     const c = d.s8?.chain;
     if (!d.s8 || !c) return;
     const cutoff = now().getTime() - (c.minAgeMs ?? 20_000);
+    const todo: { it: ReturnType<NonNullable<typeof d.s8>['state']['unresolvedFor']>[number]; a: ReturnType<NonNullable<typeof d.s8>['state']['unresolvedFor']>[number]['attempts'][number] }[] = [];
+    for (const it of d.s8.state.unresolvedFor(walletAddr)) {
+      for (const a of it.attempts) if ((a.status === 'released' || a.status === 'unknown') && Date.parse(a.at) < cutoff) todo.push({ it, a });
+    }
+    if (!todo.length) return;
+    const first = (s8Rotation.get(walletAddr) ?? 0) % todo.length;
+    s8Rotation.set(walletAddr, first + 1);
     let budget = c.maxPerCall ?? 5;
-    // At most this long per payment, RPC calls included (they are aborted): what is not checked now stays unsettled and
-    // is checked before a later payment
-    const deadline = Date.now() + (c.maxMs ?? 30_000);
+    // At most this long per payment, RPC calls included (they are aborted), and at most perAttemptMs per attempt: what is not
+    // checked now stays unsettled and is checked before a later payment
+    const totalMs = c.maxMs ?? 30_000;
+    const deadline = Date.now() + totalMs;
     const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), c.maxMs ?? 30_000);
+    const timer = setTimeout(() => ac.abort(), totalMs);
     timer.unref?.();
     try {
-    for (const it of d.s8.state.unresolvedFor(walletAddr)) {
-      for (const a of it.attempts) {
+      for (let k = 0; k < todo.length; k++) {
         if (budget <= 0 || Date.now() >= deadline) return;
-        if ((a.status !== 'released' && a.status !== 'unknown') || !(Date.parse(a.at) < cutoff)) continue;
+        const { it, a } = todo[(first + k) % todo.length]!;
         const tp = c.tokenProgramOf(it.approval.asset);
         if (!tp) continue;
         budget--;
+        const one = new AbortController();
+        const stopOne = () => one.abort();
+        const t1 = setTimeout(stopOne, Math.min(c.perAttemptMs ?? 10_000, Math.max(0, deadline - Date.now())));
+        t1.unref?.();
+        ac.signal.addEventListener('abort', stopOne, { once: true });
         let finding;
         try {
-          finding = await checkAttempt(c.reader, { msgHash: a.msgHash, slot: a.slot, wallet: it.approval.wallet, mint: it.approval.asset, amount: it.approval.amount, payTo: it.approval.payTo, sourceAta: await ataOf(it.approval.wallet, it.approval.asset, tp), destAta: await ataOf(it.approval.payTo, it.approval.asset, tp) }, s8Hints.get(a.attemptId), 25, ac.signal);
-        } catch { continue; }
+          finding = await checkAttempt(c.reader, { msgHash: a.msgHash, slot: a.slot, wallet: it.approval.wallet, mint: it.approval.asset, amount: it.approval.amount, payTo: it.approval.payTo, sourceAta: await ataOf(it.approval.wallet, it.approval.asset, tp), destAta: await ataOf(it.approval.payTo, it.approval.asset, tp) }, s8Hints.get(a.attemptId), SIG_PAGE, one.signal);
+        } catch { continue; } finally { clearTimeout(t1); ac.signal.removeEventListener('abort', stopOne); }
         try {
           if (finding === 'chain_success_matched') { d.s8.state.markResult(a.attemptId, 'chain_success_matched'); s8Hints.delete(a.attemptId); }
           else if (finding === 'chain_failed') { d.s8.state.markResult(a.attemptId, 'chain_failed'); s8Hints.delete(a.attemptId); }
           else if (finding === 'anomaly') d.s8.state.markResult(a.attemptId, 'unknown', { anomaly: true });
         } catch { /* the journal stopped or the state moved on: the next reserve reports it */ }
       }
-    }
     } finally { clearTimeout(timer); }
   }
   const QUOTE_TTL_MS = 5 * 60_000;
@@ -480,7 +503,16 @@ export function createAgent(d: AgentDeps) {
     }
     const onBase = isEvmRequirement(r);
     const wallet = onBase ? d.evmWallet ?? null : d.wallet;
-    if (!wallet) return refuse('refused', [onBase ? 'evm_key_missing: set X402_EVM_KEY_PATH' : 'no_wallet: set X402_KEYPAIR_PATH']);
+    if (!wallet) {
+      // A Solana key is loaded but the payment journal could not be opened: say why, instead of a missing key
+      const ju = !onBase ? d.paymentJournal?.unavailable : undefined;
+      if (ju) {
+        const code = `journal_unavailable:${ju}`;
+        record({ ...base, ...pay, result: 'refused', reasons: [`s8:${code}`], signed: false });
+        return { result: 'refused', reasons: [`s8:${code}`], options, payment: { asset: a.chosen!.asset, mint: r.asset, amount: r.amount, payTo: r.payTo, network: r.network }, s8: { blockedReason: code, guaranteeScope: S8_GUARANTEE_SCOPE } };
+      }
+      return refuse('refused', [onBase ? 'evm_key_missing: set X402_EVM_KEY_PATH' : 'no_wallet: set X402_KEYPAIR_PATH']);
+    }
     if (a.chosen.needsConfirmation) {
       // S2 §2: the person must see the real request target; if it carries one of the caller's credentials or secret query
       // values it cannot be shown safely, so there is no confirmation and nothing is signed
@@ -496,10 +528,14 @@ export function createAgent(d: AgentDeps) {
     if (late.length) return refuse('refused', late);
 
     // Sign (only once per request)
-    const pid = d.paymentId && !onBase ? (() => { const id = newPaymentId(); const ext = paymentIdExtension((a.pr as { extensions?: unknown }).extensions, id); return ext ? { id, ext } : null; })() : null;
+    const declared = (a.pr as { extensions?: unknown }).extensions;
+    // Whether a payment id is sent at all (X402_PAYMENT_ID=on, Solana, and the seller declares the extension)
+    const pidWanted = !!d.paymentId && !onBase && declaresPaymentId(declared);
+    // Without the journal: a new random id per call. With it, the id is derived only after the intent is reserved
+    let pid = pidWanted && !d.s8 ? (() => { const id = newPaymentId(); return { id, ext: paymentIdExtension(declared, id)! }; })() : null;
     if (pid) pay.paymentId = pid.id;
     const echo = d.discoveryEcho ? discoveryEchoExtension((a.pr as { extensions?: unknown }).extensions) : null;
-    const ext = pid || echo ? { ...(echo ?? {}), ...(pid?.ext ?? {}) } : null;
+    let ext = pid || echo ? { ...(echo ?? {}), ...(pid?.ext ?? {}) } : null;
 
     // S8 ①: reserve the intent and its amount before anything is signed (Solana only)
     const j8 = !onBase && d.s8 ? d.s8 : null;
@@ -535,14 +571,24 @@ export function createAgent(d: AgentDeps) {
     if (j8) {
       await s8Reconcile(wallet.address);
       const resource = j8.keyed('resource', [a.pinned.method, a.pinned.url, createHash('sha256').update(a.pinned.body ?? '').digest('hex')].join('\n'));
-      // The random payment id is not part of the approval (a retry with the same request id sends a new one)
-      const extKey = ext ? j8.keyed('ext', canonical({ echo: echo ?? null, paymentId: !!pid })) : '';
+      // Whether a payment id is sent is part of the approval; its value is not (it is derived from the intent below)
+      const extKey = ext || pidWanted ? j8.keyed('ext', canonical({ echo: echo ?? null, paymentId: pidWanted })) : '';
       try {
         const rr = j8.state.reserve({ wallet: wallet.address, network: r.network, asset: r.asset, amount: r.amount, payTo: r.payTo, resource, ext: extKey }, spec.requestId, recheck);
         intentId = rr.intent.intentId;
         pay.s8Intent = intentId;
         s8out = { ...(rr.requestId ? { requestId: rr.requestId } : {}), intentStatus: rr.intent.status, guaranteeScope: S8_GUARANTEE_SCOPE };
         if (rr.existing && (rr.intent.status === 'paid' || rr.intent.status === 'closed_unpaid')) return s8refuse('request_closed');
+        // With the journal, every signing attempt for this purchase uses the same payment id: a keyed hash of the intent,
+        // unrelated across intents and meaningless without the journal key
+        if (pidWanted) {
+          const id = `pay_${j8.keyed('payment-id', intentId).slice(0, 32)}`;
+          const pext = paymentIdExtension(declared, id);
+          if (!pext) throw new Error('payment id extension disappeared');
+          pid = { id, ext: pext };
+          pay.paymentId = id;
+          ext = { ...(echo ?? {}), ...pext };
+        }
       } catch (e) {
         if (e instanceof S8Refused) return s8refuse(e.code, e.reasons);
         if (e instanceof JournalHalted) return s8refuse(`journal_stopped:${e.code}`);
