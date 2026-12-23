@@ -127,7 +127,7 @@ describe('S8 §7 stops at each journal step, then a restart', () => {
       expect((await attempt(p2, {}) as { reasons: string[] }).reasons[0]).toBe('s8:resource_unresolved');
       expect(p2.signs).toHaveLength(0);
       expect(ledger.paid).toHaveLength(expected[stop][1]);
-      expect(p2.state.counted(new Date().toISOString().slice(0, 10)).byAsset.get(USDC)).toBe(20000n);
+      expect(p2.state.counted(now().toISOString().slice(0, 10)).byAsset.get(USDC)).toBe(20000n);
     });
   }
 });
@@ -201,7 +201,7 @@ describe('S8 §7 answers lost, late or contradicting the chain', () => {
     expect(first.s8?.intentStatus).toBe('pending');
     tick(21_000);
     expect((await attempt(p, {}) as { reasons: string[] }).reasons[0]).toBe('s8:resource_recently_paid');
-    expect(p.state.limitIntentsFor(fxWallet.pk, new Date().toISOString().slice(0, 10)).map((x) => x.status)).toEqual(['paid']);
+    expect(p.state.limitIntentsFor(fxWallet.pk, now().toISOString().slice(0, 10)).map((x) => x.status)).toEqual(['paid']);
     expect(p.ledger.paid).toHaveLength(1);
   });
   it('the RPC shows the payment only later → unsettled first, paid on a later check; never paid twice', async () => {
