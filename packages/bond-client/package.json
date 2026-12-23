@@ -9,7 +9,10 @@
     "./v2": "./src/v2.ts",
     "./job-v2": "./src/job-v2.ts",
     "./job-8183": "./src/job-8183.ts",
-    "./job-8183-core": "./src/job-8183-core.ts"
+    "./job-8183-core": "./src/job-8183-core.ts",
+    "./v2-rules": "./src/v2-rules.ts",
+    "./v2-exposure": "./src/v2-exposure.ts",
+    "./v2-binding": "./src/v2-binding.ts"
   },
   "description": "Instruction builders for the BondProbe Bond Solana program (beta).",
   "author": "BondProbe",

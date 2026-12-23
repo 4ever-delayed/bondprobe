@@ -30,6 +30,7 @@ import { jsonlHistory } from './history.js';
 import { rpcAccounts } from './locks.js';
 import { rpcClock } from './bond.js';
 import { bondPolicyFromEnv, bondRpc } from './bond-sign.js';
+import { exposureRpc } from './bond-v2-exposure.js';
 import { initWallet } from './init.js';
 import { policyFromEnv } from './policy.js';
 import { applyTrust, fileTrustStore } from './trust.js';
@@ -193,7 +194,7 @@ if (cmd === 'init') {
       if (!process.stdin.readableEnded) process.stdin.once('end', () => { closeJournal(); process.exit(0); });
     }
   }
-  await createPayServer({ policy, trust, envAllow, wallet: solanaWallet, ...(s8 ? { s8 } : {}), ...(journalOn ? { paymentJournal: { on: true, ...(journalUnavailable ? { unavailable: journalUnavailable } : {}) } } : {}), history, fetch, paidFetch: singleDispatchFetch, accounts: rpcAccounts(rpc), clock: rpcClock(rpc), bondPolicy: bondPolicyFromEnv(process.env), bondRpc: bondRpc(rpc),
+  await createPayServer({ policy, trust, envAllow, wallet: solanaWallet, ...(s8 ? { s8 } : {}), ...(journalOn ? { paymentJournal: { on: true, ...(journalUnavailable ? { unavailable: journalUnavailable } : {}) } } : {}), history, fetch, paidFetch: singleDispatchFetch, accounts: rpcAccounts(rpc), clock: rpcClock(rpc), bondPolicy: bondPolicyFromEnv(process.env), bondRpc: bondRpc(rpc), exposureRpc: exposureRpc(rpc),
     bondDirectoryUrl: directoryUrlFromEnv(process.env.X402_BOND_DIRECTORY_URL), readTx: rpcReadTx(rpc),
     bondV2Program: resolveV2Program(process.env, rpc), bondV2Policy: bondV2PolicyFromEnv(process.env),
     mcpTasks: mcpTasksFromEnv(process.env.X402_MCP_TASKS), evm, evmWallet, allowances: rpcAllowances(rpc),

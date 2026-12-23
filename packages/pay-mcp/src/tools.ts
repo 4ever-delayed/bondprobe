@@ -1,4 +1,5 @@
 // @bondprobe/pay-mcp's tools: x402_fetch, x402_quote, wallet_status, payment_history, spending_report, verify_receipt, and BondProbe Bond: bond_deal_status (read-only), bond_open, bond_confirm_and_pay, bond_settle, bond_find_sellers (read-only), the Bond Job Protocol: bond_job_quote (read-only), bond_job_start, bond_job_result, and Bond v2 (when a v2 program is configured): bond_v2_quote (read-only), bond_v2_start, bond_v2_result, bond_v2_accept, bond_v2_job_status (read-only), bond_v2_reject (no signing), bond_v2_settle
+import { bondV2Exposure, type ExposureRpc } from './bond-v2-exposure.js';
 import { allowanceWarning, type TokenAllowance } from './delegation.js';
 import { readCappedText } from './read-capped.js';
 import { publicHostProblem } from './netguard.js';
@@ -52,6 +53,8 @@ export interface PayServerDeps {
   readTx?: (signature: string) => Promise<ChainTx | null>;
   /** BondProbe Bond v2 program id (resolveV2Program). null/undefined = the bond_v2_* tools are not offered */
   bondV2Program?: string | null;
+  /** RPC reads for bond_v2_exposure (read-only) */
+  exposureRpc?: ExposureRpc;
   /** BondProbe Bond v2 dispute-option rules (bondV2PolicyFromEnv) */
   bondV2Policy?: BondV2Policy;
   /** X402_MCP_TASKS: offer bond_v2_wait_result as an MCP task (experimental). Off by default */
@@ -154,7 +157,7 @@ export function formElicitationSupported(cap: unknown): boolean {
 }
 
 export function createPayServer(d: PayServerDeps): McpServer {
-  const server = new McpServer({ name: 'bondprobe-pay', version: '0.24.0' }, d.mcpTasks ? taskServerOptions() : undefined);
+  const server = new McpServer({ name: 'bondprobe-pay', version: '0.25.0' }, d.mcpTasks ? taskServerOptions() : undefined);
   const confirm = async (message: string, label = 'Approve this payment or deposit as described above'): Promise<ConfirmAnswer> => {
     if (!formElicitationSupported(server.server.getClientCapabilities()?.elicitation)) return 'unsupported';
     try {
@@ -451,6 +454,18 @@ export function createPayServer(d: PayServerDeps): McpServer {
       'BondProbe Bond v2. Once time has decided the outcome (or after accept or another decision), settle if needed and claim what each side is owed to their recorded payout accounts; the last claim closes the deal and returns the rent. No funds leave this wallet except the network fee. Returns result "done" or "nothing_to_do"; anything else (for example the outcome is not decided yet) is an error, and "unknown" means a sent settlement may still land: check bond_v2_job_status before calling it again. For v1 deals use bond_settle.',
       { deal: DEAL_V2 },
       async ({ deal }) => { const b = v2Deps(); if (!b) return noBond(); const r = await bondV2Settle(b, deal); return out(r, r.result !== 'done' && r.result !== 'nothing_to_do'); },
+    );
+  }
+  if (d.bondV2Program && d.exposureRpc) {
+    const program = d.bondV2Program, rpc = d.exposureRpc;
+    server.tool(
+      'bond_v2_exposure',
+      'BondProbe Bond v2, read-only and display only: how much the buyer of a deal could lose, path by path, at the current Solana clock. For each way the deal can end (accepted, seller default, unconfirmed, cancelled, released, arbitrated, agreed) it shows what the buyer gets back and what stays exposed, in the deal\'s token; then, per incident (no delivery, a worthless delivery marked, an unresponsive seller or arbiter, a biased arbiter, the buyer unable to sign, a frozen or closed payout account), the worst case the buyer cannot steer and the voluntary maximum; a response (accept, a new payout account) is counted with its own failure and shown separately as ifSucceeds. Anything it cannot confirm (frozen accounts, a freeze authority, the bond\'s source, signatures, other currencies, follow-on losses) is reported as not recognized or unavailable, never assumed. The result expires at expiresAt and is not used by any other tool. Never signs or moves funds.',
+      { deal: DEAL_V2 },
+      async ({ deal }) => {
+        const r = await bondV2Exposure({ rpc, v2Program: program, network: d.policy.network, wallet: d.wallet?.address ?? null, preqMint: d.policy.mints.PREQ || undefined }, deal);
+        return out(r, r.result !== 'ok');
+      },
     );
   }
   registerSkills(server); // Skills over MCP: the buying workflow as a skill (hosts without the extension ignore it)

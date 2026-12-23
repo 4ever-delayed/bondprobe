@@ -136,6 +136,9 @@ make('bond-client', {
     './job-v2': { types: './dist/job-v2.d.ts', default: './dist/job-v2.js' },
     './job-8183': { types: './dist/job-8183.d.ts', default: './dist/job-8183.js' },
     './job-8183-core': { types: './dist/job-8183-core.d.ts', default: './dist/job-8183-core.js' },
+    './v2-rules': { types: './dist/v2-rules.d.ts', default: './dist/v2-rules.js' },
+    './v2-exposure': { types: './dist/v2-exposure.d.ts', default: './dist/v2-exposure.js' },
+    './v2-binding': { types: './dist/v2-binding.d.ts', default: './dist/v2-binding.js' },
   },
   peerDependencies: bondPeers,
   // users of ./rules and ./job-v2 only (pay-mcp) do not need web3.js

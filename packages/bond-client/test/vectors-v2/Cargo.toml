@@ -1,0 +1,15 @@
+[package]
+name = "bond-v2-vectors"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "Writes test vectors from the Bond v2 core rules for the TypeScript differential test. Not shipped."
+
+[workspace]
+
+[dependencies]
+agent402-bond-v2-core = { path = "../../../../programs-v2/agent402-bond-v2-core" }
+
+[profile.release]
+overflow-checks = true

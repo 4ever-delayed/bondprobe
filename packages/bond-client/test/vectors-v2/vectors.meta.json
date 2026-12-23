@@ -1,0 +1,17 @@
+{
+  "core": {
+    "programs-v2/agent402-bond-v2-core/src/lib.rs": "5058d341c95b6a3b1be0b062c60c4d5fe3e3816cc3e301e00fe763d6ce69fe43",
+    "programs-v2/agent402-bond-v2-core/src/caps.rs": "477d073447e6ee170015cf5d40f7c8b199ae1029f905569f3ffceba5f4b07b79",
+    "programs-v2/agent402-bond-v2-core/Cargo.toml": "14a676c2d7ee396b2727c23e7d3a512c8684b836d60989130aa23bbf5a564f53"
+  },
+  "generator": {
+    "src/main.rs": "27daaf535834f6f258ee825275a2e5ffa1c7e6df4acf3b965aaf8dedc4735763",
+    "Cargo.toml": "7b2d64ca0262d3a6e25929155f53c7ea271aca35d0973af7647e16a4664f9ab2",
+    "Cargo.lock": "f3b84fc6fc962441f05c57fe4b9a66c0a3e656ff2a5861c05198e9a0421c728b",
+    "gen.mjs": "e3b7960fe032ea6f2c4e34aa20706240448f1b7478ba58d5bb6693613c8734f3"
+  },
+  "vectors": {
+    "vectors.json": "0d867a1b763f0ce8d68d2ee994664c02656845fd470bccb563e45c2e0d9ee1b7",
+    "vectors.json.gz": "1dad644745a51ddd813a732f6cb33c73ea33c059dfbfcf6fc3f7140b12d61dd7"
+  }
+}
